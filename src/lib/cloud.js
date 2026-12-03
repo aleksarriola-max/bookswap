@@ -5,7 +5,14 @@ const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 export const cloudEnabled = Boolean(url && key);
 export const supabase = cloudEnabled ? createClient(url, key) : null;
-export const cloudCache = { books: [], requests: [], messages: [], wishlist: [], groups: [], group_members: [], blocks: [], reports: [] };
+export const cloudCache = { books: [], requests: [], messages: [], wishlist: [], groups: [], group_members: [], blocks: [], reports: [], profiles: [], book_decisions: [], reading_entries: [] };
+// Tables added by migration 005. If the hosted project has not run it yet, the app keeps
+// working and reports the missing migration instead of failing every refresh.
+const OPTIONAL_TABLES = new Set(['profiles', 'book_decisions', 'reading_entries']);
+let missingMigration = false;
+export const needsMigration = () => missingMigration;
+let lastRefreshAt = 0;
+export const lastRefreshed = () => lastRefreshAt;
 let identity = null;
 let guestMode = false;
 let version = 0;
@@ -44,21 +51,37 @@ export async function refreshCloud() {
     if (identity !== current) return;
     const names = Object.keys(cloudCache);
     const results = await Promise.all(names.map(name => supabase.from(name).select('data')));
-    const failure = results.find(result => result.error);
+    const missingTable = result => result.error && (result.error.code === '42P01' || result.error.code === 'PGRST205' || /does not exist|schema cache/i.test(result.error.message || ''));
+    missingMigration = names.some((name, i) => OPTIONAL_TABLES.has(name) && missingTable(results[i]));
+    const failure = results.find((result, i) => result.error && !(OPTIONAL_TABLES.has(names[i]) && missingTable(result)));
     if (failure) throw failure.error;
     if (identity !== current) return;
     names.forEach((name, i) => {
-      cloudCache[name] = results[i].data.map(row => row.data).sort((a, b) =>
-        name === 'messages' ? a.sentAt - b.sentAt : b.createdAt - a.createdAt);
+      cloudCache[name] = (results[i].data || []).map(row => row.data).sort((a, b) =>
+        name === 'messages' ? a.sentAt - b.sentAt : (b.createdAt || b.decidedAt || b.updatedAt || 0) - (a.createdAt || a.decidedAt || a.updatedAt || 0));
     });
+    lastRefreshAt = Date.now();
     notify();
   };
   refreshQueue = refreshQueue.catch(() => {}).then(run);
   return refreshQueue;
 }
 
+// Turn backend/network errors into something a reader can act on.
+export function friendlyError(error) {
+  const message = error?.message || '';
+  if (error?.name === 'TypeError' && /fetch|network|load failed/i.test(message)) return 'You appear to be offline. Check your connection and try again.';
+  if (/Failed to fetch|NetworkError|Load failed/i.test(message)) return 'You appear to be offline. Check your connection and try again.';
+  if (/JWT|session|sign in first/i.test(message)) return 'Your session ended. Log in again to continue.';
+  if (/Could not find the function|unknown action|schema cache/i.test(message)) return 'The server needs the latest database update before this works. Ask the project admin to run the pending migration.';
+  return message || 'Couldn’t save. Please try again.';
+}
 export function reportError(error) {
-  window.dispatchEvent(new CustomEvent('bookswap-error', { detail: error.message || 'Couldn’t save. Please try again.' }));
+  window.dispatchEvent(new CustomEvent('bookswap-error', { detail: friendlyError(error) }));
+}
+// Lightweight confirmations (saved, passed, published) shown by the app shell.
+export function notifyToast(detail) {
+  window.dispatchEvent(new CustomEvent('bookswap-toast', { detail }));
 }
 
 // UI actions await writes; failed writes leave the form and cached data intact.
@@ -67,16 +90,24 @@ export async function runAction(action) {
   catch (error) { reportError(error); return null; }
 }
 
-export async function cloudAction(action, args) {
+export async function cloudAction(action, args, { refresh = true } = {}) {
   const { data, error } = await supabase.rpc('bookswap_action', { action, args });
   if (error) throw error;
-  try { await refreshCloud(); }
-  catch { reportError(new Error('Saved, but the latest data couldn’t load. Refresh to see it.')); }
+  if (refresh) {
+    try { await refreshCloud(); }
+    catch { reportError(new Error('Saved, but the latest data couldn’t load. Refresh to see it.')); }
+  }
   return data;
+}
+// Apply a confirmed write to the local cache without reloading every table.
+export function patchCloudCache(table, update) {
+  cloudCache[table] = update(cloudCache[table] || []);
+  notify();
 }
 
 export async function uploadCover(dataUrl) {
   if (!dataUrl?.startsWith('data:')) return dataUrl;
+  if (!identity) throw new Error('Log in to upload photos.');
   const blob = await (await fetch(dataUrl)).blob();
   if (blob.size > 5 * 1024 * 1024) throw new Error('Choose a cover image smaller than 5 MB.');
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(blob.type)) throw new Error('Use a JPG, PNG, or WebP cover.');

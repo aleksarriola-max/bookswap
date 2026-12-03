@@ -35,8 +35,10 @@ export const EVENT_SCHEMAS = {
 export const BASE_PROPERTIES = ['token', 'distinct_id', '$session_id', '$lib', '$lib_version', '$process_person_profile'];
 
 export const ROUTE_TEMPLATES = [
-  '/', '/book/:id', '/post', '/messages', '/messages/:id', '/my-books', '/reading',
-  '/wishlist', '/community', '/handoff/:id', '/study-feedback',
+  '/', '/book/:id', '/post', '/shelves', '/account', '/messages', '/messages/:id',
+  '/community', '/handoff/:id', '/study-feedback', '/welcome', '/auth', '/auth/reset', '/setup',
+  // Legacy paths that now redirect to /shelves; kept so old links still map to a template.
+  '/my-books', '/reading', '/wishlist',
 ];
 
 const isAllowed = (rule, value) => typeof rule === 'function' ? rule(value) : rule.includes(value);

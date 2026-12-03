@@ -13,6 +13,7 @@ import {
 import { acceptRequest, offerAvailability, confirmMeetup } from '../lib/trackedActions';
 import Confetti from '../components/Confetti';
 import MeetupPlaces from '../components/MeetupPlaces';
+import Sheet from '../components/Sheet';
 
 function timeAgo(ts) {
   const mins = Math.floor((Date.now() - ts) / 60000);
@@ -23,107 +24,32 @@ function timeAgo(ts) {
   return `${Math.floor(hrs / 24)}d ago`;
 }
 
-// ── Availability picker modal ─────────────────────────────────────────────────
+// ── Availability picker ───────────────────────────────────────────────────────
 function AvailabilityPicker({ onSend, onClose }) {
   const [selected, setSelected] = useState([]);
-  const toggle = (id) => setSelected((s) => s.includes(id) ? s.filter((x) => x !== id) : [...s, id]);
-
-  return (
-    <div className="absolute inset-0 z-30 flex items-end" style={{ background: 'rgba(0,0,0,0.35)' }}>
-      <div className="w-full bg-white rounded-t-3xl p-5 space-y-4 max-h-[80vh] overflow-y-auto">
-        <div className="flex items-center justify-between">
-          <h3 className="font-bold text-warm-800 text-base" style={{ fontFamily: 'Lora, Georgia, serif' }}>
-            When are you free? 📅
-          </h3>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-xl leading-none">×</button>
-        </div>
-        <p className="text-xs text-gray-500">Pick all the slots that work for you — the other person picks one.</p>
-        <div className="grid grid-cols-2 gap-2">
-          {SLOT_LABELS.map((s) => (
-            <button key={s.id} onClick={() => toggle(s.id)}
-              className={`py-2.5 px-3 rounded-xl text-sm font-medium border transition-colors text-left ${
-                selected.includes(s.id)
-                  ? 'bg-warm-600 text-white border-warm-600'
-                  : 'bg-warm-50 text-warm-700 border-warm-200 hover:border-warm-400'
-              }`}
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
-        <button
-          disabled={selected.length === 0}
-          onClick={async () => { if (await onSend(selected)) onClose(); }}
-          className="btn-primary w-full py-3"
-        >
-          Share my availability ({selected.length} slot{selected.length !== 1 ? 's' : ''})
-        </button>
-      </div>
-    </div>
-  );
+  const [busy, setBusy] = useState(false);
+  const toggle = id => setSelected(s => (s.includes(id) ? s.filter(x => x !== id) : [...s, id]));
+  return <Sheet title="When are you free?" onClose={onClose} footer={<button disabled={!selected.length || busy} onClick={async () => { setBusy(true); const ok = await onSend(selected); setBusy(false); if (ok) onClose(); }} className="btn-primary w-full">{busy ? 'Sharing…' : `Share ${selected.length || ''} time${selected.length === 1 ? '' : 's'}`}</button>}>
+    <p className="text-sm text-ink-600 mb-3">Pick every slot that works. The owner chooses one.</p>
+    <div className="grid grid-cols-2 gap-2">{SLOT_LABELS.map(slot => <button key={slot.id} className="chip justify-start py-2.5" aria-pressed={selected.includes(slot.id)} onClick={() => toggle(slot.id)}>{slot.label}</button>)}</div>
+  </Sheet>;
 }
 
-// ── Slot confirmation picker ───────────────────────────────────────────────────
+// ── Slot confirmation ─────────────────────────────────────────────────────────
 function SlotConfirm({ slots, onConfirm, onClose, user }) {
   const [chosenSlot, setChosenSlot] = useState('');
   const [chosenSpot, setChosenSpot] = useState(MEETUP_SPOTS[0]);
-
-  const slotLabels = SLOT_LABELS.filter((s) => slots.includes(s.id));
-
-  return (
-    <div className="absolute inset-0 z-30 flex items-end" style={{ background: 'rgba(0,0,0,0.35)' }}>
-      <div className="w-full bg-white rounded-t-3xl p-5 space-y-4 max-h-[80vh] overflow-y-auto">
-        <div className="flex items-center justify-between">
-          <h3 className="font-bold text-warm-800 text-base" style={{ fontFamily: 'Lora, Georgia, serif' }}>
-            Confirm the meetup 📍
-          </h3>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-xl leading-none">×</button>
-        </div>
-
-        <div>
-          <label className="text-xs font-semibold text-warm-600 uppercase tracking-wide mb-2 block">Pick a time</label>
-          <div className="grid grid-cols-2 gap-2">
-            {slotLabels.map((s) => (
-              <button key={s.id} onClick={() => setChosenSlot(s.id)}
-                className={`py-2.5 px-3 rounded-xl text-sm font-medium border transition-colors ${
-                  chosenSlot === s.id
-                    ? 'bg-warm-600 text-white border-warm-600'
-                    : 'bg-warm-50 text-warm-700 border-warm-200'
-                }`}
-              >{s.label}</button>
-            ))}
-          </div>
-        </div>
-
-        <div>
-          <label className="text-xs font-semibold text-warm-600 uppercase tracking-wide mb-2 block">
-            <MapPin className="w-3 h-3 inline mr-1" />Suggested meetup spot
-          </label>
-          <div className="space-y-1.5">
-            <MeetupPlaces user={user} onSelect={setChosenSpot} />
-            <p className="text-xs text-warm-600">Selected: {chosenSpot}</p>
-            {MEETUP_SPOTS.map((sp) => (
-              <button key={sp} onClick={() => setChosenSpot(sp)}
-                className={`w-full py-2 px-3 rounded-xl text-sm text-left border transition-colors ${
-                  chosenSpot === sp
-                    ? 'bg-warm-600 text-white border-warm-600'
-                    : 'bg-warm-50 text-warm-700 border-warm-200'
-                }`}
-              >{sp}</button>
-            ))}
-          </div>
-        </div>
-
-        <button
-          disabled={!chosenSlot}
-          onClick={async () => { if (await onConfirm(chosenSlot, chosenSpot)) onClose(); }}
-          className="btn-primary w-full py-3"
-        >
-          Confirm meetup ✅
-        </button>
-      </div>
+  const [busy, setBusy] = useState(false);
+  return <Sheet title="Confirm the meetup" onClose={onClose} footer={<button disabled={!chosenSlot || busy} onClick={async () => { setBusy(true); const ok = await onConfirm(chosenSlot, chosenSpot); setBusy(false); if (ok) onClose(); }} className="btn-primary w-full">{busy ? 'Confirming…' : 'Confirm meetup'}</button>}>
+    <div className="space-y-5">
+      <fieldset><legend className="label">Time</legend><div className="grid grid-cols-2 gap-2">{SLOT_LABELS.filter(slot => slots.includes(slot.id)).map(slot => <button key={slot.id} className="chip justify-start py-2.5" aria-pressed={chosenSlot === slot.id} onClick={() => setChosenSlot(slot.id)}>{slot.label}</button>)}</div></fieldset>
+      <fieldset className="space-y-2"><legend className="label flex items-center gap-1"><MapPin className="w-3.5 h-3.5" />Public meetup spot</legend>
+        <MeetupPlaces user={user} onSelect={setChosenSpot} />
+        <div className="space-y-1.5">{MEETUP_SPOTS.map(spot => <button key={spot} className="chip w-full justify-start py-2.5" aria-pressed={chosenSpot === spot} onClick={() => setChosenSpot(spot)}>{spot}</button>)}</div>
+        <p className="hint">Selected: {chosenSpot}</p>
+      </fieldset>
     </div>
-  );
+  </Sheet>;
 }
 
 // ── Main ChatThread ───────────────────────────────────────────────────────────
@@ -138,6 +64,7 @@ export default function ChatThread({ user }) {
   const [showConfirm, setShowConfirm] = useState(false);
   const [showQR, setShowQR] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
+  const [sending, setSending] = useState(false);
   const bottomRef = useRef(null);
 
   const load = () => {
@@ -149,12 +76,7 @@ export default function ChatThread({ user }) {
   useEffect(() => { load(); }, [requestId, dataVersion]);
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
 
-  if (!request) return (
-    <div className="p-6 text-center text-gray-500">
-      <p>Conversation not found.</p>
-      <Link to="/messages" className="btn-primary inline-block mt-4 text-sm">Back to messages</Link>
-    </div>
-  );
+  if (!request) return <div className="flex-1 grid place-items-center p-6 text-center"><div className="space-y-3"><p className="text-ink-700">This conversation isn’t available.</p><Link to="/messages" className="btn-primary">Back to messages</Link></div></div>;
 
   const isOwner = request.ownerId === user.id;
   const blocked = isBlocked(isOwner ? request.requesterId : request.ownerId);
@@ -162,11 +84,13 @@ export default function ChatThread({ user }) {
 
   const handleSend = async (e) => {
     e.preventDefault();
-    if (!text.trim()) return;
+    if (!text.trim() || sending) return;
+    setSending(true);
     await runAction(async () => {
       await sendMessage({ requestId, senderId: user.id, senderName: user.name, text: text.trim() });
       setText(''); load();
     });
+    setSending(false);
   };
   const handleSendAvailability = slots => runAction(async () => {
     await offerAvailability(request, slots);
@@ -186,169 +110,66 @@ export default function ChatThread({ user }) {
   const hasAvailability = request.offeredSlots && request.offeredSlots.length > 0;
   const isConfirmed = !!(request.confirmedSlot && request.confirmedSpot);
 
-  return (
-    <div className="flex flex-col h-full relative">
-      {/* Confetti */}
-      {showConfetti && <Confetti onDone={() => setShowConfetti(false)} />}
+  const other = isOwner ? request.requesterName : 'the owner';
+  const scheduleAction = !isOwner ? () => setShowAvail(true) : hasAvailability ? () => setShowConfirm(true) : null;
+  return <div className="flex-1 min-h-0 flex flex-col relative">
+    {showConfetti && <Confetti onDone={() => setShowConfetti(false)} />}
+    {showAvail && <AvailabilityPicker onSend={handleSendAvailability} onClose={() => setShowAvail(false)} />}
+    {showConfirm && hasAvailability && <SlotConfirm user={user} slots={request.offeredSlots} onConfirm={handleConfirmSlot} onClose={() => setShowConfirm(false)} />}
+    {showQR && <HandoffQR request={request} onClose={() => setShowQR(false)} />}
 
-      {/* Modals */}
-      {showAvail && <AvailabilityPicker onSend={handleSendAvailability} onClose={() => setShowAvail(false)} />}
-      {showConfirm && hasAvailability && (
-        <SlotConfirm user={user} slots={request.offeredSlots} onConfirm={handleConfirmSlot} onClose={() => setShowConfirm(false)} />
-      )}
-      {showQR && <HandoffQR request={request} onClose={() => setShowQR(false)} />}
-
-      {/* Header */}
-      <div className="px-4 py-3 flex items-center gap-2 sticky top-0 z-10 border-b border-warm-100" style={{ background: '#fdf6ec' }}>
-        <button onClick={() => navigate('/messages')} className="btn-ghost p-1.5 -ml-1">
-          <ArrowLeft className="w-5 h-5" />
-        </button>
-        <div className="flex-1 min-w-0">
-          <p className="font-semibold text-warm-800 truncate text-sm" style={{ fontFamily: 'Lora, Georgia, serif' }}>
-            {request.bookTitle}
-          </p>
-          <p className="text-xs text-warm-400">with {isOwner ? request.requesterName : 'the owner'}</p>
-        </div>
-        <Link to={`/book/${request.bookId}`} className="text-xs text-warm-600 font-semibold hover:underline">
-          Book →
-        </Link>
+    <header className="shrink-0 px-3 md:px-8 py-2.5 flex items-center gap-2 border-b border-paper-200 bg-ivory/95 backdrop-blur">
+      <button onClick={() => navigate('/messages')} className="btn-icon" aria-label="Back to messages"><ArrowLeft className="w-5 h-5" /></button>
+      <div className="flex-1 min-w-0">
+        <p className="display font-semibold text-ink-900 truncate">{request.bookTitle}</p>
+        <p className="text-xs text-paper-700 truncate">with {other} · {request.exchangeMode === 'sale' ? `$${Number(request.askPrice || 0).toFixed(2)} asking` : 'swap'}</p>
       </div>
+      <Link to={`/book/${request.bookId}`} className="btn-ghost text-sm">View book</Link>
+    </header>
 
-      {blocked && <p className="bg-red-50 p-3 text-xs text-red-700">Contact is blocked. Manage blocked readers in Community.</p>}
-      <div className="px-4 py-3 bg-sage-50 border-b border-sage-100 text-sm text-sage-900">
-        <p className="font-semibold">{request.exchangeMode === 'sale' ? `Sale · $${Number(request.askPrice || 0).toFixed(2)} asking` : 'Book exchange'}</p>
-        {request.requesterOffer && <p className="text-xs mt-1">Book offered: {request.requesterOffer}</p>}
-        {request.exchangeMode === 'sale' && <p className="text-xs mt-1">Confirm the agreed price before marking the handoff complete.</p>}
-      </div>
-      {/* Status banners */}
-      {request.status === 'pending' && (
-        isOwner ? (
-          <div className="bg-amber-50 border-b border-amber-100 px-4 py-3">
-            <p className="text-sm text-amber-800 font-medium mb-2">
-              {request.requesterName} wants your book 📖
-            </p>
-            <div className="flex gap-2">
-              <button onClick={handleAccept} className="flex-1 btn-primary flex items-center justify-center gap-1.5 text-sm py-2">
-                <CheckCircle className="w-4 h-4" /> Accept
-              </button>
-              <button onClick={handleDecline} className="flex-1 btn-secondary flex items-center justify-center gap-1.5 text-sm py-2 text-red-500 border-red-200">
-                <XCircle className="w-4 h-4" /> Decline
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="bg-amber-50 border-b border-amber-100 px-4 py-2.5 text-sm text-amber-700">
-            ⏳ Waiting for the owner to respond…
-          </div>
-        )
-      )}
-
-      {request.status === 'accepted' && (
-        <div className="border-b border-warm-100 px-4 py-2.5" style={{ background: '#f0faf2' }}>
-          {isConfirmed ? (
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-semibold text-green-800">📍 Meetup confirmed!</p>
-                <p className="text-xs text-green-700 mt-0.5">
-                  {SLOT_LABELS.find(s => s.id === request.confirmedSlot)?.label} · {request.confirmedSpot}
-                </p>
-              </div>
-              {isOwner && (
-                <button onClick={() => setShowQR(true)}
-                  className="flex items-center gap-1.5 text-xs font-semibold text-warm-700 bg-warm-100 px-3 py-1.5 rounded-xl">
-                  <QrCode className="w-3.5 h-3.5" /> Handoff QR
-                </button>
-              )}
-            </div>
-          ) : (
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-green-800 font-medium">✅ Accepted — arrange pickup</span>
-              <button
-                onClick={() => !isOwner ? setShowAvail(true) : (hasAvailability ? setShowConfirm(true) : null)}
-                className="flex items-center gap-1.5 text-xs font-semibold text-warm-700 bg-warm-100 px-3 py-1.5 rounded-xl"
-              >
-                <CalendarDays className="w-3.5 h-3.5" />
-                {!isOwner ? 'My availability' : hasAvailability ? 'Confirm time' : 'Waiting…'}
-              </button>
-            </div>
-          )}
-        </div>
-      )}
-
-      {request.status === 'declined' && (
-        <div className="bg-red-50 border-b border-red-100 px-4 py-2.5 text-sm text-red-600">❌ Request declined.</div>
-      )}
-      {request.status === 'done' && (
-        <div className="border-b border-warm-100 px-4 py-2.5 text-sm text-gray-500" style={{ background: '#fdf6ec' }}>
-          📦 Exchange complete — enjoy the book!
-        </div>
-      )}
-
-      {/* Messages */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-2">
-        <div className="text-center text-xs text-gray-400 py-1">
-          {request.requesterName} requested · {timeAgo(request.createdAt)}
-        </div>
-
-        {messages.length === 0 && !isClosed && (
-          <div className="text-center text-sm text-warm-400 py-6">
-            {isOwner
-              ? `Say hi to ${request.requesterName} and arrange a pickup!`
-              : 'Send a message to start coordinating.'}
-          </div>
-        )}
-
-        {messages.map((msg) => {
-          const isMe = msg.senderId === user.id;
-          const isSystem = msg.text.startsWith('📅') || msg.text.startsWith('✅ Confirmed:');
-          if (isSystem) {
-            return (
-              <div key={msg.id} className="flex justify-center">
-                <div className="bg-warm-100 text-warm-700 text-xs px-3 py-1.5 rounded-full font-medium max-w-[80%] text-center">
-                  {msg.text}
-                </div>
-              </div>
-            );
-          }
-          return (
-            <div key={msg.id} className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}>
-              <div className={`max-w-[75%] px-3.5 py-2 rounded-2xl text-sm ${
-                isMe
-                  ? 'text-white rounded-br-md'
-                  : 'bg-white border border-warm-100 text-gray-800 rounded-bl-md shadow-sm'
-              }`} style={isMe ? { background: '#b86620' } : {}}>
-                {!isMe && <p className="text-xs font-semibold mb-0.5 text-warm-600">{msg.senderName}</p>}
-                <p>{msg.text}</p>
-                <p className={`text-xs mt-1 ${isMe ? 'opacity-60' : 'text-gray-400'}`}>{timeAgo(msg.sentAt)}</p>
-              </div>
-            </div>
-          );
-        })}
-        <div ref={bottomRef} />
-      </div>
-
-      {/* Input bar */}
-      {!isClosed && (
-        <div className="px-3 py-3 border-t border-warm-100 flex gap-2 items-center" style={{ background: '#fdf6ec' }}>
-          {/* Availability shortcut */}
-          {request.status === 'accepted' && !isConfirmed && (
-            <button
-              onClick={() => !isOwner ? setShowAvail(true) : (hasAvailability ? setShowConfirm(true) : null)}
-              title={!isOwner ? 'Share availability' : 'Confirm time'}
-              className="flex-shrink-0 w-9 h-9 rounded-xl bg-warm-100 flex items-center justify-center text-warm-600 hover:bg-warm-200 transition-colors"
-            >
-              <CalendarDays className="w-4 h-4" />
-            </button>
-          )}
-          <form onSubmit={handleSend} className="flex gap-2 flex-1">
-            <input className="input flex-1 text-sm" placeholder="Message…"
-              value={text} onChange={(e) => setText(e.target.value)} />
-            <button type="submit" disabled={!text.trim()} className="btn-primary px-3">
-              <Send className="w-4 h-4" />
-            </button>
-          </form>
-        </div>
-      )}
+    <div className="shrink-0 px-4 md:px-8 py-2.5 border-b border-paper-200 bg-white/60 space-y-2 text-sm">
+      {blocked && <p className="alert-error">Contact is blocked. Manage blocked readers in Community.</p>}
+      {request.requesterOffer && <p className="text-ink-700"><span className="text-paper-700">Offered in exchange:</span> {request.requesterOffer}</p>}
+      {request.status === 'pending' && (isOwner ? <div className="flex flex-wrap items-center gap-2">
+        <p className="flex-1 min-w-[10rem] text-ink-800"><strong>{request.requesterName}</strong> would like your book.</p>
+        <button onClick={handleAccept} className="btn-primary text-sm py-1.5"><CheckCircle className="w-4 h-4" />Accept</button>
+        <button onClick={handleDecline} className="btn-secondary text-sm py-1.5 text-red-700"><XCircle className="w-4 h-4" />Decline</button>
+      </div> : <p className="text-ink-700">Waiting for the owner to respond.</p>)}
+      {request.status === 'accepted' && (isConfirmed ? <div className="flex flex-wrap items-center gap-2">
+        <p className="flex-1 min-w-[10rem] text-forest-800"><strong>Meetup confirmed</strong> · {SLOT_LABELS.find(s => s.id === request.confirmedSlot)?.label} at {request.confirmedSpot}</p>
+        {isOwner && <button onClick={() => setShowQR(true)} className="btn-secondary text-sm py-1.5"><QrCode className="w-4 h-4" />Handoff QR</button>}
+      </div> : <div className="flex flex-wrap items-center gap-2">
+        <p className="flex-1 min-w-[10rem] text-forest-800"><strong>Accepted.</strong> {!isOwner ? 'Share when you’re free.' : hasAvailability ? 'Pick a time and place.' : `Waiting for ${request.requesterName}’s availability.`}</p>
+        {scheduleAction && <button onClick={scheduleAction} className="btn-secondary text-sm py-1.5"><CalendarDays className="w-4 h-4" />{!isOwner ? 'Share availability' : 'Confirm time'}</button>}
+      </div>)}
+      {request.status === 'declined' && <p className="text-paper-700">This request was declined.</p>}
+      {request.status === 'done' && <p className="text-forest-800">Handoff complete. Enjoy the book.</p>}
+      {request.exchangeMode === 'sale' && ['pending', 'accepted'].includes(request.status) && <p className="hint">Agree on the final price here before you meet.</p>}
     </div>
-  );
+
+    <div className="flex-1 overflow-y-auto px-4 md:px-8 py-4 space-y-2" aria-live="polite">
+      <p className="text-center text-xs text-paper-600 py-1">{request.requesterName} asked {timeAgo(request.createdAt)}</p>
+      {!messages.length && !isClosed && <p className="text-center text-sm text-paper-700 py-6">{isOwner ? `Say hello to ${request.requesterName} and suggest a pickup.` : 'Send a message to start coordinating.'}</p>}
+      {messages.map(msg => {
+        const isMe = msg.senderId === user.id;
+        if (msg.text.startsWith('📅') || msg.text.startsWith('✅ Confirmed:')) return <div key={msg.id} className="flex justify-center"><p className="bg-paper-100 text-ink-700 text-xs px-3 py-1.5 rounded-full max-w-[85%] text-center">{msg.text.replace(/^(📅|✅) ?/, '')}</p></div>;
+        return <div key={msg.id} className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}>
+          <div className={`max-w-[78%] md:max-w-[60%] px-3.5 py-2 rounded-2xl text-[15px] ${isMe ? 'bg-forest-700 text-ivory rounded-br-md' : 'bg-white border border-paper-200 text-ink-900 rounded-bl-md'}`}>
+            {!isMe && <p className="text-xs font-medium mb-0.5 text-forest-800">{msg.senderName}</p>}
+            <p className="whitespace-pre-wrap break-words">{msg.text}</p>
+            <p className={`text-[11px] mt-1 ${isMe ? 'text-ivory/70' : 'text-paper-600'}`}>{timeAgo(msg.sentAt)}</p>
+          </div>
+        </div>;
+      })}
+      <div ref={bottomRef} />
+    </div>
+
+    {!isClosed && <div className="shrink-0 px-3 md:px-8 py-3 border-t border-paper-200 bg-ivory flex gap-2 items-center">
+      {request.status === 'accepted' && !isConfirmed && scheduleAction && <button onClick={scheduleAction} aria-label={!isOwner ? 'Share availability' : 'Confirm time'} className="btn-icon bg-paper-100"><CalendarDays className="w-5 h-5" /></button>}
+      <form onSubmit={handleSend} className="flex gap-2 flex-1">
+        <input className="input flex-1" aria-label="Message" placeholder="Write a message…" maxLength={1000} value={text} onChange={e => setText(e.target.value)} />
+        <button type="submit" disabled={!text.trim() || sending} className="btn-primary px-4" aria-label="Send"><Send className="w-4 h-4" /></button>
+      </form>
+    </div>}
+  </div>;
 }

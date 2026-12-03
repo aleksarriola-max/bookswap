@@ -172,4 +172,62 @@ try {
   const swapReq=await action('createRequest',{bookId:swap.id,requesterOffer:'The Westing Game'});
   assert.equal(swapReq.requesterOffer,'The Westing Game'); assert.equal(swapReq.exchangeMode,'exchange');
   console.log('PASS: exchange lifecycle, demo seed idempotency, demo request protection, private internal RPCs.');
+
+  // 005: profiles, swipe decisions, synced reading shelf, seller photos, idempotent publishing.
+  await db.exec('reset role');
+  const legacyCount=(await db.query('select count(*)::int as n from public.books')).rows[0].n;
+  await db.exec(await readFile(new URL('../supabase/migrations/005_revamp.sql',import.meta.url),'utf8'));
+  assert.equal((await db.query('select count(*)::int as n from public.books')).rows[0].n,legacyCount,'migration keeps every listing');
+  const legacySale=(await db.query('select data from public.books where id=$1',[sale.id])).rows[0].data;
+  assert.equal(legacySale.photoUrls[0],'https://example.org/spine.jpg','older photo fields are untouched');
+  await as(owner);
+  const ownPhoto=n=>`https://project.supabase.co/storage/v1/object/public/book-covers/${owner}/photo-${n}.jpg`;
+  await assert.rejects(()=>action('addBook',{title:'Stolen photo',author:'A',condition:'Good',genre:'fiction',lat:42.36,lng:-71.06,exchangeMode:'sale',askPrice:5,sellerPhotos:[`https://project.supabase.co/storage/v1/object/public/book-covers/${reader}/x.jpg`]}),/from this account/);
+  await assert.rejects(()=>action('addBook',{title:'Too many',author:'A',condition:'Good',genre:'fiction',lat:42.36,lng:-71.06,exchangeMode:'sale',askPrice:5,sellerPhotos:[1,2,3,4,5,6,7].map(ownPhoto)}),/up to six/);
+  const listing={title:'Photo first',author:'Writer',condition:'Like new',genre:'scifi',lat:42.36,lng:-71.06,exchangeMode:'sale',askPrice:9,
+    sellerPhotos:[ownPhoto(1),ownPhoto(2),ownPhoto(3),ownPhoto(4),ownPhoto(5)],catalogCoverUrl:'https://covers.openlibrary.org/b/id/1-L.jpg',
+    description:'A catalog synopsis.',descriptionSource:'catalog',catalogSource:'openlibrary',catalogId:'/works/OL1W',edition:'Paperback · 2021',draftId:'draft-1234-abcd'};
+  const photoFirst=await action('addBook',listing);
+  assert.deepEqual(photoFirst.sellerPhotos,listing.sellerPhotos); assert.equal(photoFirst.imageDataUrl,ownPhoto(1));
+  assert.deepEqual(photoFirst.photoUrls,[ownPhoto(2),ownPhoto(3),ownPhoto(4)],'older clients still see up to four photos');
+  assert.equal(photoFirst.catalogCoverUrl,listing.catalogCoverUrl); assert.equal(photoFirst.description,'A catalog synopsis.'); assert.equal(photoFirst.ownerId,owner);
+  assert.equal((await action('addBook',listing)).id,photoFirst.id,'retrying a publish does not duplicate it');
+  await db.exec('reset role');
+  await db.exec(await readFile(new URL('../supabase/migrations/005_revamp.sql',import.meta.url),'utf8'));
+  assert.equal((await db.query("select count(*)::int as n from pg_proc where proname like 'bookswap_action%'")).rows[0].n,5,'re-running 005 keeps one wrapper per version');
+  await assert.rejects(()=>db.query("insert into public.books(id,owner_id,data) values (gen_random_uuid(),$1,jsonb_build_object('draftId','draft-1234-abcd'))",[owner]),/books_owner_draft|duplicate key/,'one listing per draft');
+  await as(owner);
+  assert.equal((await action('addBook',listing)).id,photoFirst.id,'still idempotent after re-running 005');
+  const noPhotos=await action('addBook',{title:'Catalog only',author:'Writer',condition:'Good',genre:'fiction',lat:42.36,lng:-71.06,exchangeMode:'exchange',exchangeWanted:'Any novel',catalogCoverUrl:'https://covers.openlibrary.org/b/id/2-L.jpg'});
+  assert.deepEqual(noPhotos.sellerPhotos,[]); assert.equal(noPhotos.imageDataUrl,'https://covers.openlibrary.org/b/id/2-L.jpg'); assert.equal(noPhotos.description,'');
+  await assert.rejects(()=>action('decideBook',{bookId:photoFirst.id,decision:'saved'}),/own listing/);
+  await action('saveProfile',{name:'Owner',lat:42.36123,lng:-71.05987,neighborhood:'Beacon Hill'});
+  await as(reader);
+  const saved=await action('decideBook',{bookId:photoFirst.id,decision:'saved'});
+  assert.equal(saved.snapshot.title,'Photo first'); assert.equal(saved.snapshot.cover,ownPhoto(1));
+  await action('decideBook',{bookId:noPhotos.id,decision:'passed'});
+  await assert.rejects(()=>action('decideBook',{bookId:photoFirst.id,decision:'maybe'}),/save or pass/);
+  await assert.rejects(()=>action('decideBook',{bookId:sale.id,decision:'saved'}),/no longer available/,'completed listings cannot be newly saved');
+  const profile=await action('saveProfile',{name:'Reader',lat:42.37,lng:-71.05});
+  assert.equal(profile.lat,42.37);
+  const entry=await action('saveReading',{title:'Dune',status:'reading',genre:'scifi',pages:10,total:400,note:'Private note'});
+  await assert.rejects(()=>action('saveReading',{title:'Dune',status:'reading',pages:500,total:400}),/exceed/);
+  assert.equal((await db.query('select * from public.book_decisions')).rows.length,2);
+  assert.equal((await db.query('select * from public.profiles')).rows.length,1,'only your own profile is readable');
+  await as(outsider);
+  assert.equal((await db.query('select * from public.book_decisions')).rows.length,0);
+  assert.equal((await db.query('select * from public.reading_entries')).rows.length,0);
+  assert.equal((await db.query('select * from public.profiles')).rows.length,0);
+  await assert.rejects(()=>action('saveReading',{id:entry.id,title:'Overwrite',status:'want'}),/not found/);
+  await assert.rejects(()=>db.query('insert into public.book_decisions values ($1,$2,$3)',[outsider,photoFirst.id,'{}']),/permission denied/);
+  await action('removeReading',{id:entry.id});
+  await action('blockUser',{targetId:owner,targetName:'Owner'});
+  await assert.rejects(()=>action('decideBook',{bookId:photoFirst.id,decision:'saved'}),/no longer available/,'blocked owners are not discoverable');
+  await as(reader);
+  assert.equal((await db.query('select * from public.reading_entries')).rows.length,1,'another account cannot remove your entries');
+  assert.equal(await action('clearPassed',{}),1);
+  await action('clearDecision',{bookId:photoFirst.id}); await action('clearDecision',{bookId:photoFirst.id});
+  assert.equal((await db.query('select * from public.book_decisions')).rows.length,0);
+  await as(owner); await action('deleteBook',{bookId:noPhotos.id});
+  console.log('PASS: 005 migration keeps legacy data, seller-photo ownership, idempotent publish, private swipes/profiles/reading shelf.');
 } finally { await db.close(); }

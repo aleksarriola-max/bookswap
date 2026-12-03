@@ -18,6 +18,9 @@ assert.equal(routeTemplate('/book/xyz/'), '/book/:id');
 assert.equal(routeTemplate('/study-feedback'), '/study-feedback');
 assert.equal(routeTemplate('/'), '/');
 assert.equal(routeTemplate('/unknown/route'), null);
+assert.equal(routeTemplate('/shelves?tab=saved'), '/shelves');
+assert.equal(routeTemplate('/auth/reset#access_token=secret'), '/auth/reset');
+assert.equal(routeTemplate('/setup?next=%2Fpost'), '/setup');
 
 const sdkCapture = {
   uuid: 'u1', event: 'request_submitted', timestamp: new Date(),
