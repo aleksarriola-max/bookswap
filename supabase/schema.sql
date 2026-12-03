@@ -1,4 +1,4 @@
--- Run once in the Supabase SQL Editor for a new Ctrl+Us project.
+-- Run once in the Supabase SQL Editor for a new BookSwap project.
 -- Browser clients may read rows allowed by RLS. All writes use the checked RPC below.
 begin;
 create table public.books (

@@ -7,7 +7,6 @@ import JourneyTimeline from '../components/JourneyTimeline';
 import ListingSafety from '../components/ListingSafety';
 import { priceLabel, distanceLabel } from '../components/BookCard';
 import { useStoreVersion, runAction, notifyToast } from '../lib/cloud';
-import { useViewer } from '../lib/viewer';
 import { submitRequest } from '../lib/trackedActions';
 import { getBooks, distanceKm, getRequests, deleteBook, getUserStats, addStickyNote, communityAction, canSeeBook, GENRES, getDecisions, decideBook, clearDecision } from '../store';
 
@@ -17,7 +16,6 @@ const SOURCE_LABELS = { openlibrary: 'Open Library', googlebooks: 'Google Books'
 
 export default function BookDetail({ user }) {
   useStoreVersion();
-  const viewer = useViewer();
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -75,9 +73,7 @@ export default function BookDetail({ user }) {
   };
 
   let cta;
-  if (book.isDemo) cta = <p className="text-sm text-paper-700 text-center">Sample listing · requests are available on real books{viewer.isGuest && viewer.cloud ? <> — <Link className="link" to={`/auth?mode=signup&next=${encodeURIComponent('/')}`}>sign up</Link></> : ''}.</p>;
-  else if (isOwner) cta = <div className="flex gap-2"><Link to="/shelves?tab=listings" className="btn-secondary flex-1"><BookOpen className="w-4 h-4" />Manage listings</Link><button className="btn-ghost text-red-700" onClick={remove}><Trash2 className="w-4 h-4" />Remove</button></div>;
-  else if (viewer.isGuest) cta = <Link to={`/auth?mode=signup&next=${encodeURIComponent(location.pathname)}`} className="btn-primary w-full">Sign up to contact the owner</Link>;
+  if (isOwner) cta = <div className="flex gap-2"><Link to="/shelves?tab=listings" className="btn-secondary flex-1"><BookOpen className="w-4 h-4" />Manage listings</Link><button className="btn-ghost text-red-700" onClick={remove}><Trash2 className="w-4 h-4" />Remove</button></div>;
   else if (requested) cta = <Link to={myRequest ? `/messages/${myRequest.id}` : '/messages'} className="btn-secondary w-full"><CheckCircle2 className="w-4 h-4 text-forest-700" />Request sent · open conversation</Link>;
   else if (!available) cta = <p className="text-sm text-paper-700 text-center">This book has already been handed off.</p>;
   else cta = <div className="space-y-2.5">
@@ -92,7 +88,7 @@ export default function BookDetail({ user }) {
     <div className="shrink-0 px-3 md:px-8 py-2 flex items-center gap-2 border-b border-paper-200/70 bg-ivory/90 backdrop-blur-sm md:border-none">
       <button onClick={back} className="btn-icon" aria-label="Back"><ArrowLeft className="w-5 h-5" /></button>
       <span className="font-medium text-ink-800 truncate text-sm md:hidden">{book.title}</span>
-      {!isOwner && !book.isDemo && !viewer.isGuest && available && <button onClick={toggleSave} disabled={saving} aria-pressed={isSaved} className={`ml-auto btn-secondary text-sm px-3.5 py-1.5 ${isSaved ? 'border-clay-300 text-clay-700' : ''}`}><Heart className={`w-4 h-4 ${isSaved ? 'fill-clay-500 text-clay-500' : ''}`} />{isSaved ? 'Saved' : 'Save'}</button>}
+      {!isOwner && available && <button onClick={toggleSave} disabled={saving} aria-pressed={isSaved} className={`ml-auto btn-secondary text-sm px-3.5 py-1.5 ${isSaved ? 'border-clay-300 text-clay-700' : ''}`}><Heart className={`w-4 h-4 ${isSaved ? 'fill-clay-500 text-clay-500' : ''}`} />{isSaved ? 'Saved' : 'Save'}</button>}
     </div>
 
     <div className="flex-1 overflow-y-auto">
@@ -102,7 +98,6 @@ export default function BookDetail({ user }) {
         </div>
 
         <div className="space-y-6 min-w-0">
-          {book.isDemo && <p className="alert-preview"><strong>Sample listing.</strong> This book and its owner are fictional, shown to preview Ctrl+Us. No physical book is offered.</p>}
           {!available && !isOwner && <p className="alert-info">This book has been handed off and is no longer available.</p>}
           <header>
             <div className="flex flex-wrap gap-1.5 mb-3">
@@ -148,7 +143,7 @@ export default function BookDetail({ user }) {
             <span className="w-11 h-11 rounded-full bg-forest-100 text-forest-800 grid place-items-center font-semibold display text-lg shrink-0">{(book.ownerName || '?').slice(0, 1).toUpperCase()}</span>
             <div className="min-w-0">
               <p className="font-medium text-ink-900">{isOwner ? 'You' : book.ownerName}</p>
-              <p className="text-sm text-paper-700">{stats.total ? `${stats.shared} shared · ${stats.received} received` : 'New to Ctrl+Us'}</p>
+              <p className="text-sm text-paper-700">{stats.total ? `${stats.shared} shared · ${stats.received} received` : 'New to BookSwap'}</p>
             </div>
           </section>
 
@@ -162,7 +157,7 @@ export default function BookDetail({ user }) {
             <h2 className="eyebrow flex items-center gap-1.5"><StickyNote className="w-4 h-4" />Notes from earlier readers</h2>
             {book.stickyNotes.map(note => <blockquote key={note.id} className="rounded-xl bg-[#FBF3DC] border border-[#EFDFB0] p-3.5 text-[#5B4614]"><p className="italic">“{note.text}”</p><footer className="text-xs mt-1 opacity-75">— anonymous reader</footer></blockquote>)}
           </section>}
-          {book.status !== 'available' && !book.isDemo && !viewer.isGuest && <section>
+          {book.status !== 'available' && <section>
             {!showSticky ? <button className="btn-ghost text-sm" onClick={() => setShowSticky(true)}><StickyNote className="w-4 h-4" />Leave a note for the next reader</button>
               : <form className="space-y-2" onSubmit={async event => {
                 event.preventDefault();
@@ -174,7 +169,7 @@ export default function BookDetail({ user }) {
               </form>}
           </section>}
 
-          {!isOwner && !book.isDemo && !viewer.isGuest && <details className="group">
+          {!isOwner && <details className="group">
             <summary className="cursor-pointer list-none inline-flex items-center gap-1.5 text-sm text-paper-700 hover:text-ink-800"><ShieldAlert className="w-4 h-4" />Safety, report or block<ChevronDown className="w-4 h-4 transition group-open:rotate-180" /></summary>
             <div className="mt-3"><p className="hint mb-2">Meet in public places and inspect the book before paying. Report listings that look wrong.</p><ListingSafety book={book} /></div>
           </details>}

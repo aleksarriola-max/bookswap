@@ -17,7 +17,6 @@ export function BookTile({ book, distance, saved, onOpen }) {
     <div className="relative aspect-[3/4] rounded-xl overflow-hidden shadow-soft ring-1 ring-paper-200/70 group-focus-visible:ring-2 group-focus-visible:ring-forest-600">
       <Cover book={book} className="absolute inset-0 transition-transform duration-300 group-hover:scale-[1.03]" compact={false} />
       <span className="absolute bottom-2 left-2 badge bg-white/95 text-ink-900 shadow-sm">{priceLabel(book)}</span>
-      {book.isDemo && <span className="absolute top-2 left-2 badge bg-[#EEF1F8] text-[#2E3B63]">Sample</span>}
       {saved && <span className="absolute top-2 right-2 w-7 h-7 rounded-full bg-white/95 grid place-items-center shadow-sm" aria-label="Saved"><Heart className="w-3.5 h-3.5 fill-clay-500 text-clay-500" /></span>}
       {book.status === 'requested' && <span className="absolute bottom-2 right-2 badge bg-ink-900/70 text-white">Requested</span>}
     </div>
@@ -34,7 +33,6 @@ export default function BookCard({ book, distance, onOpen }) {
       <p className="display font-semibold text-ink-900 leading-snug line-clamp-2">{book.title}</p>
       <p className="text-sm text-paper-600 truncate">{book.author}</p>
       <p className="text-sm text-ink-700 mt-1.5"><span className="font-semibold">{book.exchangeMode === 'sale' ? priceLabel(book) : 'Book swap'}</span>{book.condition ? ` · ${book.condition}` : ''}{distance !== undefined ? ` · ${distanceLabel(distance)}` : ''}</p>
-      {book.isDemo && <span className="badge bg-[#EEF1F8] text-[#2E3B63] mt-1.5">Sample listing</span>}
     </div>
   </Link>;
 }

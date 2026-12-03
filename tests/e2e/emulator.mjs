@@ -13,7 +13,7 @@ import { randomUUID, randomBytes } from 'node:crypto';
 const TABLES = ['books', 'requests', 'messages', 'wishlist', 'groups', 'group_members', 'blocks', 'reports', 'profiles', 'book_decisions', 'reading_entries'];
 const b64url = value => Buffer.from(typeof value === 'string' ? value : JSON.stringify(value)).toString('base64url');
 
-export async function startEmulator({ port, key, cert, root = new URL('../../supabase/', import.meta.url), migrations = ['002_community_features', '003_demo_preview', '004_marketplace', '005_revamp'] }) {
+export async function startEmulator({ port, key, cert, root = new URL('../../supabase/', import.meta.url), migrations = ['002_community_features', '003_demo_preview', '004_marketplace', '005_revamp', '006_remove_demo_data'] }) {
   const db = new PGlite();
   await db.exec(`
     create role anon; create role authenticated;

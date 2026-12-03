@@ -5,7 +5,7 @@ import jsQR from 'jsqr';
 import { PNG } from 'pngjs';
 
 // Exercise the real local store with browser storage and the cloud adapter stubbed.
-// This catches demo-mode regressions without talking to the hosted database.
+// This exercises the store's local test backend without talking to a hosted database.
 const memory = new Map();
 globalThis.localStorage = {getItem:key=>memory.get(key)??null,setItem:(key,value)=>memory.set(key,value),removeItem:key=>memory.delete(key)};
 const source = (await readFile(new URL('../src/store.js', import.meta.url),'utf8')).replace(/^import[^\n]+\n/, `const cloudEnabled=false, isGuestMode=()=>true, cloudCache={}, cloudUserId=()=>null, cloudAction=()=>{}, uploadCover=()=>{}, notifyStore=()=>{}, supabase=null, patchCloudCache=()=>{}, needsMigration=()=>false;\n`);

@@ -1,7 +1,8 @@
 import { cloudEnabled, isGuestMode, cloudCache, cloudAction, uploadCover, notifyStore, supabase, patchCloudCache, needsMigration } from './lib/cloud';
 
 // store.js — shared data access. Signed-in accounts read the Supabase cache and write through
-// the checked `bookswap_action` RPC. Guests and local previews use this browser's storage.
+// the checked `bookswap_action` RPC. The app only runs against Supabase; the localStorage
+// implementations below are an in-memory test backend used by the Node test suite.
 
 const KEYS = {
   user: 'bookswap_user',
@@ -119,8 +120,20 @@ export const clearUser = async () => {
   notifyStore();
 };
 
+// Older versions offered a browser-only guest preview with sample books. Its leftovers
+// (sample listings, guest shelves) are not account data, so they are cleared on start.
+// Per-account caches and listing drafts are kept.
+export function purgeBrowserPreviewData() {
+  try {
+    getGuestProfile(); // moves an old signed-in profile cache aside first
+    Object.values(KEYS).forEach(key => localStorage.removeItem(key));
+  } catch { /* storage unavailable */ }
+}
+
 // ── Books ─────────────────────────────────────────────────────────────────────
-export const getBooks = () => read(KEYS.books, []).map(book => ({
+// Sample listings from the retired preview (flagged `isDemo`) are never shown, even if a
+// project still has them; migration 006 deletes them from the database.
+export const getBooks = () => read(KEYS.books, []).filter(book => book && !book.isDemo).map(book => ({
   ...book,
   description: typeof book.description === 'string' ? book.description : '',
   exchangeMode: ['sale','exchange'].includes(book.exchangeMode) ? book.exchangeMode : 'exchange',
@@ -354,25 +367,7 @@ export const getPalette = (title) => {
   return COVER_PALETTES[Math.abs(h) % COVER_PALETTES.length];
 };
 
-// ── Seed demo data ────────────────────────────────────────────────────────────
-// Fictional sample listings for the browser-only preview. Always flagged `isDemo` and
-// labeled "Sample" in the interface; never mixed into real community counts.
-const sampleCover = isbn => `https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg?default=false`;
-export const seedDemoData = (userLat, userLng) => {
-  if (isCloudBackend() || getBooks().length > 0) return;
-  const demos = [
-    { title: 'Project Hail Mary', author: 'Andy Weir', genre: 'scifi', condition: 'Like new', isbn: '9780593135204', note: 'Read once. No marks inside.', lat: userLat + 0.008, lng: userLng + 0.005, ownerName: 'Maya (sample)', ownerId: 'demo1' },
-    { title: 'Atomic Habits', author: 'James Clear', genre: 'selfhelp', condition: 'Good', isbn: '9780735211292', note: 'Some pencil underlining in early chapters.', lat: userLat - 0.004, lng: userLng + 0.011, ownerName: 'Jordan (sample)', ownerId: 'demo2' },
-    { title: 'The Little Prince', author: 'Antoine de Saint-Exupéry', genre: 'classics', condition: 'Worn', isbn: '9780156012195', note: 'Well-loved copy with a soft spine.', lat: userLat + 0.012, lng: userLng - 0.007, ownerName: 'Sam (sample)', ownerId: 'demo3' },
-    { title: 'Thinking, Fast and Slow', author: 'Daniel Kahneman', genre: 'nonfiction', condition: 'Good', isbn: '9780374533557', note: 'No writing inside.', lat: userLat - 0.007, lng: userLng - 0.003, ownerName: 'Maya (sample)', ownerId: 'demo1' },
-    { title: 'Sapiens', author: 'Yuval Noah Harari', genre: 'history', condition: 'Like new', isbn: '9780062316097', note: '', lat: userLat + 0.003, lng: userLng + 0.015, ownerName: 'Riley (sample)', ownerId: 'demo4' },
-    { title: 'The Alchemist', author: 'Paulo Coelho', genre: 'fiction', condition: 'Good', isbn: '9780062315007', note: '', lat: userLat - 0.010, lng: userLng + 0.006, ownerName: 'Jordan (sample)', ownerId: 'demo2' },
-    { title: 'Educated', author: 'Tara Westover', genre: 'nonfiction', condition: 'Like new', isbn: '9780399590504', note: '', lat: userLat + 0.006, lng: userLng - 0.012, ownerName: 'Alex (sample)', ownerId: 'demo5' },
-  ];
-  write(KEYS.books, demos.map((d, index) => ({ id: uid(), ...d, sellerPhotos: [], catalogCoverUrl: sampleCover(d.isbn), imageDataUrl: sampleCover(d.isbn), photoUrls: [], description: '', exchangeMode: index % 3 === 0 ? 'exchange' : 'sale', askPrice: index % 3 === 0 ? null : 5 + index, exchangeWanted: index % 3 === 0 ? 'Mystery, fantasy, or make an offer' : '', isDemo: true, status: 'available', createdAt: Date.now() - index * 3600000 })));
-};
-
-// Shared mode uses atomic server actions; demo mode retains its existing local store.
+// Shared mode uses atomic server actions; the test backend keeps the local store.
 export const addBook = async args => {
   if (!isCloudBackend()) {
     if (!['sale','exchange'].includes(args.exchangeMode)) throw new Error('Choose sale or exchange.');
@@ -396,10 +391,10 @@ export const uploadListingPhoto = dataUrl => uploadCover(dataUrl);
 // ── Swipe decisions (saved interests and passes) ─────────────────────────────
 export const getDecisions = () => {
   const me = getUser()?.id;
-  return read(KEYS.book_decisions, []).filter(item => isCloudBackend() || item.userId === me);
+  return read(KEYS.book_decisions, []).filter(item => (isCloudBackend() || item.userId === me) && !item.snapshot?.isDemo);
 };
 export const getDecision = bookId => getDecisions().find(item => item.bookId === bookId)?.decision || null;
-const decisionSnapshot = book => ({ title: book.title, author: book.author, genre: book.genre, ownerName: book.ownerName, exchangeMode: book.exchangeMode, askPrice: book.askPrice ?? null, isDemo: Boolean(book.isDemo), cover: (book.sellerPhotos || [])[0] || (/^https:\/\/(covers\.openlibrary\.org|books\.google)/.test(book.imageDataUrl || '') && (book.photoUrls || [])[0]) || book.imageDataUrl || book.catalogCoverUrl || null });
+const decisionSnapshot = book => ({ title: book.title, author: book.author, genre: book.genre, ownerName: book.ownerName, exchangeMode: book.exchangeMode, askPrice: book.askPrice ?? null, cover: (book.sellerPhotos || [])[0] || (/^https:\/\/(covers\.openlibrary\.org|books\.google)/.test(book.imageDataUrl || '') && (book.photoUrls || [])[0]) || book.imageDataUrl || book.catalogCoverUrl || null });
 export async function decideBook(bookId, decision) {
   if (!['saved', 'passed'].includes(decision)) throw new Error('Choose save or pass.');
   if (isCloudBackend()) {
@@ -470,7 +465,7 @@ export async function removeReadingEntry(id) {
   return true;
 }
 export const deleteBook = async bookId => isCloudBackend() ? cloudAction('deleteBook', { bookId }) : localdeleteBook(bookId);
-export const createRequest = async args => { if (isCloudBackend()) return cloudAction('createRequest', args); const book=getBooks().find(b=>b.id===args.bookId); if (book?.isDemo) throw new Error('This is a demo listing. Fictional readers cannot receive requests.'); if (!book || !canSeeBook(book) || !['available','requested'].includes(book.status)) throw new Error('This listing is unavailable.'); if ((book.exchangeMode || 'exchange') === 'exchange' && !args.requesterOffer?.trim()) throw new Error('Describe the book you can offer.'); return localcreateRequest(args); };
+export const createRequest = async args => { if (isCloudBackend()) return cloudAction('createRequest', args); const book=getBooks().find(b=>b.id===args.bookId); if (!book || !canSeeBook(book) || !['available','requested'].includes(book.status)) throw new Error('This listing is unavailable.'); if ((book.exchangeMode || 'exchange') === 'exchange' && !args.requesterOffer?.trim()) throw new Error('Describe the book you can offer.'); return localcreateRequest(args); };
 export const updateRequestStatus = async (requestId, status, journeyNote = '') => isCloudBackend() ? cloudAction('updateRequestStatus', { requestId, status, journeyNote }) : localupdateRequestStatus(requestId, status, journeyNote);
 export const sendMessage = async args => { if (isCloudBackend()) return cloudAction('sendMessage', args); const req=getRequests().find(r=>r.id===args.requestId); if (!req || [req.ownerId,req.requesterId].some(id=>isBlocked(id))) throw new Error('Contact is blocked.'); return localsendMessage(args); };
 export const setRequestAvailability = async (requestId, slots) => isCloudBackend() ? cloudAction('setRequestAvailability', { requestId, slots }) : localsetRequestAvailability(requestId, slots);
@@ -528,6 +523,6 @@ export async function communityAction(action, args = {}) {
     saveBook({status:'gone',originLat:book.originLat??book.lat,originLng:book.originLng??book.lng,lastHandoffAt:now,handoffCount:(book.handoffCount||0)+1,journey:[...(book.journey||[]),{userId:user.id,userName:user.name,note:args.note||'',lat:user.lat,lng:user.lng,ts:now,transactionType:book.exchangeMode || 'exchange',agreedPrice:args.agreedPrice ?? request.agreedPrice ?? null}]});
     write(KEYS.requests,getRequests().map(r=>r.bookId===book.id && r.id!==request.id && r.status==='pending'?{...r,status:'declined'}:r)); return true;
   }
-  if (action === 'returnLoan') throw new Error('Borrowing is not supported. Ctrl+Us listings are for sale or exchange.');
+  if (action === 'returnLoan') throw new Error('Borrowing is not supported. BookSwap listings are for sale or exchange.');
   throw new Error('Unknown community action.');
 }

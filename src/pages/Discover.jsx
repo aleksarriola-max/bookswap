@@ -4,15 +4,14 @@ import { Heart, X, Undo2, Info, SlidersHorizontal, LayoutGrid, Layers, Map as Ma
 import SwipeCard from '../components/SwipeCard';
 import { BookTile } from '../components/BookCard';
 import Sheet from '../components/Sheet';
-import { useViewer } from '../lib/viewer';
 import { useStoreVersion, reportError, notifyToast, friendlyError } from '../lib/cloud';
-import { getNearbyBooks, distanceKm, seedDemoData, GENRES, getDecisions, decideBook, clearDecision, clearPassed, getMyWishes, getJoinedGroups } from '../store';
+import { getNearbyBooks, distanceKm, GENRES, getDecisions, decideBook, clearDecision, clearPassed, getMyWishes, getJoinedGroups } from '../store';
 import { matchWish } from '../lib/community';
 import { rankBooks } from '../lib/swipe';
 import { recordListingSelected } from '../lib/trackedActions';
 
 const NeighborhoodMap = lazy(() => import('../components/NeighborhoodMap'));
-const DEFAULT_FILTERS = { genre: 'all', radius: 5, condition: 'any', mode: 'any', groupId: '', samples: false };
+const DEFAULT_FILTERS = { genre: 'all', radius: 5, condition: 'any', mode: 'any', groupId: '' };
 const FILTER_KEY = 'ctrl-us-discover';
 
 function loadPrefs() {
@@ -21,7 +20,6 @@ function loadPrefs() {
 
 export default function Discover({ user }) {
   const dataVersion = useStoreVersion();
-  const viewer = useViewer();
   const navigate = useNavigate();
   const [prefs, setPrefs] = useState(loadPrefs);
   const filters = { ...DEFAULT_FILTERS, ...prefs.filters };
@@ -34,21 +32,16 @@ export default function Discover({ user }) {
   const topCard = useRef(null);
   const ranks = useRef(new Map());
   const lastTop = useRef(null);
-  const previewOnly = viewer.isGuest; // guests only ever see sample books
 
   useEffect(() => { try { localStorage.setItem(FILTER_KEY, JSON.stringify(prefs)); } catch { /* ignore */ } }, [prefs]);
-  useEffect(() => { if (viewer.isGuest) seedDemoData(user.lat, user.lng); }, [viewer.isGuest, user.lat, user.lng]);
   const setFilters = changes => setPrefs(current => ({ ...current, filters: { ...DEFAULT_FILTERS, ...current.filters, ...changes } }));
   const setView = value => setPrefs(current => ({ ...current, view: value }));
 
   // Everything nearby that this reader may see (visibility, blocking, groups and
   // availability are enforced by getNearbyBooks and the database policies).
   const nearby = useMemo(() => getNearbyBooks(user.lat, user.lng, filters.radius).filter(book => book.ownerId !== user.id), [user, filters.radius, dataVersion]); // eslint-disable-line react-hooks/exhaustive-deps
-  const samplesAvailable = !previewOnly && nearby.some(book => book.isDemo);
-  const showSamples = previewOnly || filters.samples;
   const distances = useMemo(() => new Map(nearby.map(book => [book.id, distanceKm(user.lat, user.lng, book.lat, book.lng)])), [nearby, user.lat, user.lng]);
-  const pool = nearby.filter(book => (showSamples ? (previewOnly ? book.isDemo : true) : !book.isDemo)
-    && (filters.genre === 'all' || book.genre === filters.genre)
+  const pool = nearby.filter(book => (filters.genre === 'all' || book.genre === filters.genre)
     && (filters.condition === 'any' || book.condition === filters.condition)
     && (filters.mode === 'any' || book.exchangeMode === filters.mode)
     && (!filters.groupId || book.groupId === filters.groupId));
@@ -139,14 +132,14 @@ export default function Discover({ user }) {
   });
 
   const activeFilters = ['genre', 'condition', 'mode', 'groupId'].filter(key => filters[key] !== DEFAULT_FILTERS[key]).length + (filters.radius !== DEFAULT_FILTERS.radius ? 1 : 0);
-  const groups = viewer.isGuest ? [] : getJoinedGroups();
+  const groups = getJoinedGroups();
 
   return <div className="flex-1 min-h-0 flex flex-col">
     {/* Toolbar */}
     <div className="shrink-0 px-4 md:px-8 pt-3 md:pt-6 pb-2 flex items-center gap-2 flex-wrap">
       <div className="mr-auto min-w-0">
         <h1 className="display text-2xl md:text-3xl font-semibold text-ink-900 leading-tight">Discover</h1>
-        <p className="text-sm text-paper-600 truncate">{pool.length} {previewOnly ? 'sample ' : ''}book{pool.length === 1 ? '' : 's'} within {filters.radius} km{user.neighborhood ? ` of ${user.neighborhood}` : ''}</p>
+        <p className="text-sm text-paper-600 truncate">{pool.length} book{pool.length === 1 ? '' : 's'} within {filters.radius} km{user.neighborhood ? ` of ${user.neighborhood}` : ''}</p>
       </div>
       <div className="segmented" role="group" aria-label="Discover view">
         {[['swipe', 'Swipe', Layers], ['grid', 'Grid', LayoutGrid], ['map', 'Map', MapIcon]].map(([value, label, Icon]) => <button key={value} aria-pressed={view === value} onClick={() => setView(value)} className="inline-flex items-center gap-1.5"><Icon className="w-4 h-4" /><span className="hidden sm:inline">{label}</span><span className="sr-only sm:hidden">{label}</span></button>)}
@@ -154,10 +147,6 @@ export default function Discover({ user }) {
       <button className="chip relative" onClick={() => setShowFilters(true)} aria-label={`Filters${activeFilters ? `, ${activeFilters} active` : ''}`}><SlidersHorizontal className="w-4 h-4" /><span className="hidden sm:inline">Filters</span>{activeFilters > 0 && <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-forest-700 text-ivory text-[11px] grid place-items-center">{activeFilters}</span>}</button>
     </div>
 
-    {previewOnly && <div className="shrink-0 mx-4 md:mx-8 mb-2 alert-preview flex flex-wrap items-center gap-x-3 gap-y-1">
-      <span className="flex-1 min-w-[12rem]"><strong>Preview with sample books.</strong> These listings are fictional{viewer.cloud ? '. Sign up to see real books from neighbors.' : ' and stay in this browser.'}</span>
-      {viewer.cloud && <Link to="/auth?mode=signup&next=%2F" className="btn-primary text-sm px-4 py-1.5">Sign up</Link>}
-    </div>}
     {notice && <p role="status" className="shrink-0 mx-4 md:mx-8 mb-2 alert-info flex items-center gap-2"><span className="flex-1">{notice}</span><button aria-label="Dismiss" onClick={() => setNotice('')}><X className="w-4 h-4" /></button></p>}
 
     {view === 'swipe' && <section className="flex-1 min-h-0 flex flex-col items-center px-4 pb-3 md:pb-6" aria-label="Book discovery deck" aria-describedby="deck-help">
@@ -175,13 +164,13 @@ export default function Discover({ user }) {
         </div>
         <p className="hidden md:block text-xs text-paper-500 mt-3">Tip: use ← and → to decide, ↑ for details, U to undo.</p>
       </> : <DeckEmpty nearby={nearby.length} pool={pool.length} filtered={activeFilters > 0} passedCount={passedCount} radius={filters.radius} canUndo={history.length > 0}
-        onUndo={() => undoLast()} onRevisit={revisitPassed} onWiden={() => setFilters({ radius: Math.min(25, filters.radius + 10) })} onClear={() => setPrefs(current => ({ ...current, filters: { ...DEFAULT_FILTERS, samples: current.filters?.samples } }))} onGrid={() => setView('grid')} />}
+        onUndo={() => undoLast()} onRevisit={revisitPassed} onWiden={() => setFilters({ radius: Math.min(25, filters.radius + 10) })} onClear={() => setPrefs(current => ({ ...current, filters: { ...DEFAULT_FILTERS } }))} onGrid={() => setView('grid')} />}
     </section>}
 
     {view === 'grid' && <div className="flex-1 min-h-0 overflow-y-auto px-4 md:px-8 pb-8">
       {pool.length ? <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-4 gap-y-6 pt-2">
         {[...pool].sort((a, b) => (distances.get(a.id) ?? 0) - (distances.get(b.id) ?? 0)).map(book => <li key={book.id}><BookTile book={book} distance={distances.get(book.id)} saved={decided.get(book.id) === 'saved'} onOpen={item => recordListingSelected(item, { groupId: filters.groupId })} /></li>)}
-      </ul> : <DeckEmpty nearby={nearby.length} pool={0} filtered={activeFilters > 0} passedCount={0} radius={filters.radius} onWiden={() => setFilters({ radius: Math.min(25, filters.radius + 10) })} onClear={() => setPrefs(current => ({ ...current, filters: { ...DEFAULT_FILTERS, samples: current.filters?.samples } }))} />}
+      </ul> : <DeckEmpty nearby={nearby.length} pool={0} filtered={activeFilters > 0} passedCount={0} radius={filters.radius} onWiden={() => setFilters({ radius: Math.min(25, filters.radius + 10) })} onClear={() => setPrefs(current => ({ ...current, filters: { ...DEFAULT_FILTERS } }))} />}
     </div>}
 
     {view === 'map' && <div className="flex-1 min-h-0 overflow-y-auto px-4 md:px-8 pb-8">
@@ -190,14 +179,13 @@ export default function Discover({ user }) {
       </Suspense>
     </div>}
 
-    {showFilters && <Sheet title="Filters" onClose={() => setShowFilters(false)} footer={<div className="flex gap-2"><button className="btn-ghost flex-1" onClick={() => setPrefs(current => ({ ...current, filters: { ...DEFAULT_FILTERS, samples: current.filters?.samples } }))}>Reset</button><button className="btn-primary flex-1" onClick={() => setShowFilters(false)}>Show {pool.length} book{pool.length === 1 ? '' : 's'}</button></div>}>
+    {showFilters && <Sheet title="Filters" onClose={() => setShowFilters(false)} footer={<div className="flex gap-2"><button className="btn-ghost flex-1" onClick={() => setPrefs(current => ({ ...current, filters: { ...DEFAULT_FILTERS } }))}>Reset</button><button className="btn-primary flex-1" onClick={() => setShowFilters(false)}>Show {pool.length} book{pool.length === 1 ? '' : 's'}</button></div>}>
       <div className="space-y-6">
         <fieldset><legend className="label">Distance · within {filters.radius} km</legend><input type="range" min="1" max="25" value={filters.radius} onChange={e => setFilters({ radius: Number(e.target.value) })} className="w-full accent-forest-700" aria-label="Maximum distance in kilometers" /></fieldset>
         <fieldset><legend className="label">Offer</legend><div className="flex flex-wrap gap-2">{[['any', 'Any'], ['sale', 'For sale'], ['exchange', 'Swap']].map(([value, label]) => <button key={value} className="chip" aria-pressed={filters.mode === value} onClick={() => setFilters({ mode: value })}>{label}</button>)}</div></fieldset>
         <fieldset><legend className="label">Genre</legend><div className="flex flex-wrap gap-2"><button className="chip" aria-pressed={filters.genre === 'all'} onClick={() => setFilters({ genre: 'all' })}>All</button>{GENRES.map(genre => <button key={genre.id} className="chip" aria-pressed={filters.genre === genre.id} onClick={() => setFilters({ genre: genre.id })}>{genre.label}</button>)}</div></fieldset>
         <fieldset><legend className="label">Condition</legend><div className="flex flex-wrap gap-2">{['any', 'Like new', 'Good', 'Worn'].map(value => <button key={value} className="chip" aria-pressed={filters.condition === value} onClick={() => setFilters({ condition: value })}>{value === 'any' ? 'Any' : value}</button>)}</div></fieldset>
         {groups.length > 0 && <label className="block"><span className="label">Group</span><select className="input" value={filters.groupId} onChange={e => setFilters({ groupId: e.target.value })}><option value="">Everyone nearby</option>{groups.map(group => <option key={group.id} value={group.id}>{group.name}</option>)}</select></label>}
-        {samplesAvailable && <label className="flex items-start gap-3 rounded-xl border border-paper-200 p-3.5"><input type="checkbox" className="mt-1 accent-forest-700" checked={filters.samples} onChange={e => setFilters({ samples: e.target.checked })} /><span className="text-sm"><span className="font-medium text-ink-800">Include sample listings</span><span className="block text-paper-600">Fictional books from the school preview, clearly labeled. They can’t be requested.</span></span></label>}
       </div>
     </Sheet>}
   </div>;

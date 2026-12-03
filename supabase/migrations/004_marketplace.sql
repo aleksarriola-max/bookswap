@@ -1,4 +1,4 @@
--- Move Ctrl+Us from lending/gifting to a sale and book-exchange marketplace.
+-- Move BookSwap (then named Ctrl+Us) from lending/gifting to a sale and book-exchange marketplace.
 -- Run after 003_demo_preview.sql. Existing books remain listed as book exchanges.
 begin;
 alter function public.bookswap_action(text,jsonb) rename to bookswap_action_v3;

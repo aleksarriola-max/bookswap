@@ -16,7 +16,6 @@ export default function Community() {
     <Link to="/" className="text-sm text-warm-600">← Browse</Link>
     <h1 className="text-xl font-bold text-warm-800">Your community 🌱</h1>
     <CommunityDashboard />
-    <CommunityChallenge />
     <section className="card p-4 space-y-3">
       <h2 className="font-bold text-warm-800">Campus & dorm groups</h2>
       <p className="text-xs text-warm-500">Open groups: anyone with an account can join. Group listings appear to members.</p>

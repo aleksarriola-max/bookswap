@@ -1,6 +1,6 @@
-# Ctrl+Us — neighborhood book exchange
+# BookSwap — neighborhood book exchange
 
-React + Vite school project for trading and selling books with neighbors: swipe
+React + Vite app for trading and selling books with neighbors: swipe
 discovery, photo-first listings with catalog autofill, synced shelves (listings,
 saved books, wishlist, reading), requests, chat, meetup scheduling, QR handoffs,
 groups, reporting and blocking, and a neighborhood map.
@@ -12,12 +12,14 @@ npm ci
 npm run dev
 ```
 
-Without Supabase environment variables, the app runs a **browser-only preview**
-with clearly labeled sample books; everything stays in the current browser and the
-UI says so. With Supabase configured, people sign up (email confirmation), log in,
-and use shared data. Visitors who aren't signed in can look around as a labeled
-**guest** with sample books only; publishing sends them through sign-up and back
-to their saved draft.
+BookSwap always runs against a Supabase project. Set `VITE_SUPABASE_URL` and
+`VITE_SUPABASE_PUBLISHABLE_KEY` in `.env.local` first (see Supabase setup). A build
+without them shows a "can't connect to its database" screen with these steps instead
+of running a disconnected copy.
+
+Visitors who aren't signed in see the opening screen with **Sign up** and **Sign in**.
+Everything else (browsing listings, publishing, saving, wishlists, messages) requires
+an account. There is no guest mode, browser-only mode or sample data.
 
 ## Free integrations
 
@@ -47,8 +49,8 @@ to their saved draft.
 
 1. Create a free Supabase project.
 2. Run `supabase/schema.sql`, then migrations `002_community_features.sql`,
-   `003_demo_preview.sql`, `004_marketplace.sql`, and `005_revamp.sql`
-   once each, in order, in the project's SQL Editor. The initial script is for a
+   `003_demo_preview.sql`, `004_marketplace.sql`, `005_revamp.sql` and
+   `006_remove_demo_data.sql` once each, in order, in the project's SQL Editor. The initial script is for a
    new project; its transaction creates the tables, RLS policies, atomic write
    function, a public cover bucket (5 MB limit), and realtime publication entries.
 3. Copy `.env.example` to `.env.local`. Set `VITE_SUPABASE_URL` and
@@ -59,9 +61,19 @@ to their saved draft.
    The app sends confirmation links to `/auth?mode=login&confirmed=1` and password
    reset links to `/auth/reset`; both are covered by the `/**` entries.
 5. Keep email/password authentication and email confirmation enabled. Register an
-   account, confirm your email, sign in, and choose your neighborhood. For a class
-   demo with several signups, check Supabase's current email sending limits or
-   configure your own SMTP provider.
+   account, confirm your email, sign in, and choose your neighborhood. Supabase's
+   built-in email sender is heavily rate-limited and meant for testing; for real users
+   configure your own SMTP provider (Authentication → Emails → SMTP Settings) and set
+   the sender name to **BookSwap**.
+6. Brand the auth emails: in Authentication → Emails → Templates, paste the matching
+   file from `supabase/templates/` into each template and set these subjects:
+
+   | Template | File | Subject |
+   | --- | --- | --- |
+   | Confirm signup | `confirm_signup.html` | Confirm your BookSwap account |
+   | Reset password | `reset_password.html` | Reset your BookSwap password |
+   | Magic link | `magic_link.html` | Your BookSwap sign-in link |
+   | Change email address | `change_email.html` | Confirm your new BookSwap email |
 
 Books are readable by signed-in users. Chats and requests are readable only by
 their participants; wishlists only by their owner. All writes use a server function
@@ -72,8 +84,7 @@ Realtime updates refresh the local cache, with a 20-second polling fallback and 
 refresh whenever the tab regains focus.
 The app waits for successful writes and surfaces failures without clearing forms.
 
-Signing out does not delete cloud data. Local demo data is kept separate from cloud
-data. Private request data means other users' received-book reputation counts are
+Signing out does not delete account data; it clears this device's cached copy. Private request data means other users' received-book reputation counts are
 not available; your own counts and public shared-book counts remain available.
 Unused uploaded covers are not automatically removed. Wishlist matches appear in
 the app; they do not send push notifications or email.
@@ -83,7 +94,7 @@ the app; they do not send push notifications or email.
 - Listings are either for sale or for a book exchange. Exchange requests include
   the book offered; sales show an asking price and capture the agreed price when
   the verified handoff is completed. Payment is coordinated by the people in chat;
-  the school prototype does not process payments.
+  BookSwap does not process payments.
 - Condition uses a seller-confirmed guided checklist plus up to six compressed
   photos. The checklist suggests a grade from reported wear; it does not use AI
   or claim to inspect the photos.
@@ -92,9 +103,6 @@ the app; they do not send push notifications or email.
   range of asking prices, with source and date; it is not sold-price data. The
   current pilot covers only a few books, so most listings correctly say there is
   not enough comparable data yet.
-- Discover separates real listings from the school preview (sample listings are
-  hidden for accounts unless the Filters toggle includes them, and always labeled). Fictional books cannot
-  receive requests and do not count as community handoffs.
 - Wishlist matches use title and optional author, including titles in bundles,
   within the selected radius. Matches respect groups and blocked readers.
 - Post a bundle of up to 10 book titles as one sale or exchange listing; the whole
@@ -107,15 +115,17 @@ the app; they do not send push notifications or email.
 - A completed recipient can relist a book for sale or exchange. Its journey keeps the original
   neighborhood and adds each recipient's rounded coordinates. Legacy handoffs
   without coordinates remain in the written history.
-- Community and group challenges count recorded handoffs this calendar month
-  toward a goal of 50. Bundles count as one handoff, not one per contained title.
+- The Community page shows live counts from listings you can see (available,
+  requested, handoffs recorded this calendar month, readers with listings) and each
+  joined group's handoffs this month. Bundles count as one handoff. There are no
+  invented goals or sample numbers.
 - Report a listing from its detail page. Reports are private to the reporter and
   project administrator, who reviews them through Supabase's reports table.
   Reports do not automatically hide listings. Blocking hides a reader's listings
   and rejects contact in both directions. Manage blocks and reports in Community;
   declining pending exchanges remains possible after blocking.
 
-For an existing project, apply unapplied migrations in order: 002, 003, 004, then 005.
+For an existing project, apply unapplied migrations in order: 002, 003, 004, 005, then 006.
 Migration 004 changes legacy gift/loan listings into book exchanges without
 inventing prices, adds sale and exchange details, and records agreed sale prices.
 It preserves existing rows and revokes browser access to internal functions.
@@ -150,23 +160,25 @@ Migration 005 (`005_revamp.sql`) is additive and safe on live data:
 On first sign-in after 005, favorites and reading entries a person kept in that
 browser (the old local-only shelf) are imported into their account once.
 
-## School preview books
-
-After migration 004, run `supabase/demo_seed.sql` in the Supabase SQL Editor as
-the database administrator. First post a listing with your neighborhood location;
-the seed uses that approximate area for 24 sample books from six fictional readers.
-It includes sale and exchange listings, two bundles, and eight sample journey histories.
-The fictional users have no email, password, or login identity. Demo requests are
-disabled in the UI and database, and sample journeys do not count as real handoffs.
-Rerunning the seed creates no duplicates and preserves existing listings.
+Migration 006 (`006_remove_demo_data.sql`) deletes the retired school-preview sample
+data: the 24 listings and six fictional readers that the old `demo_seed.sql` created,
+identified by their fixed ids and `demoSeed = 'ctrl-us-v1'` marker, plus saves of,
+requests on and blocks involving them. Fictional readers are removed only if they
+have no email and nothing else refers to them. Real accounts and listings are not
+touched, and it is safe to re-run. The old seed now lives only in
+`tests/fixtures/legacy_demo_seed.sql`, where the tests use it to prove 006 removes
+exactly that data. The app also hides any listing still flagged `isDemo`, and on
+first load clears sample data and guest shelves that older versions stored in the
+browser (listing drafts are kept).
 
 ## Vercel deployment
 
-1. Import `aleksarriola-max/bookswap` into Vercel under the Hobby plan.
+1. Import the GitHub repository into Vercel under the Hobby plan.
 2. Use the Vite preset, `npm run build`, and output directory `dist` (already in
    `vercel.json`). Set the production branch to `master`.
 3. Add the two public Supabase environment variables from above for Production
-   and Preview. Deploy. These variables are included in the browser bundle, so only
+   and Preview (plus the optional `VITE_GOOGLE_BOOKS_API_KEY`). Deploy. A build
+   without the Supabase variables shows a configuration error page. These variables are included in the browser bundle, so only
    use the publishable/anon key. The database policies protect the data.
 4. Add the deployed app URL to Supabase Authentication settings, then test with
    two accounts on separate devices: post, request, accept, message, offer a time,
@@ -176,9 +188,9 @@ Rerunning the seed creates no duplicates and preserves existing listings.
 
 The app sends a small, fixed set of study events to PostHog (project ID 734175).
 Analytics is **off** unless both `VITE_POSTHOG_KEY` and `VITE_POSTHOG_HOST` are set,
-and it only runs for signed-in accounts on the shared Supabase backend. Guest/local
-sessions and School preview (demo) listings are never tracked, and PostHog is not
-even loaded for them.
+and it only runs for signed-in accounts on the shared Supabase backend. Signed-out
+visitors are never tracked, PostHog is not even loaded for them, and any listing
+still flagged as retired sample data is never tracked.
 
 | Variable | Value |
 | --- | --- |
@@ -211,7 +223,7 @@ retries do not double-count. In PostHog project settings, also consider enabling
 **Discard client IP data**.
 
 Vercel Hobby is for personal, noncommercial projects. Check current free quotas
-for Vercel and Supabase before scaling beyond the school demo.
+for Vercel and Supabase before scaling up.
 
 ## Discover, listing and shelves
 
@@ -223,7 +235,8 @@ for Vercel and Supabase before scaling beyond the school demo.
   Your own listings never appear. Motion respects reduced-motion settings.
 - **List a book** is three short steps (book, photos, condition & offer) plus a
   preview. Bundle, group, edition and checklist details sit in expandable sections.
-  Drafts autosave per account in IndexedDB, survive refreshes, failures and sign-up,
+  Drafts autosave per account in IndexedDB, survive refreshes, failures, an
+  unreachable backend and signing out,
   and uploaded photos are remembered so a retry doesn't upload them again. Success is
   shown only after the server confirms the listing. Prices and condition are never
   filled in for you.
@@ -249,7 +262,8 @@ behind small GoTrue/PostgREST/Storage stand-ins over HTTPS) and drives Chrome th
 sign-up with email confirmation, publishing with several photos, a failed save and
 retry, swiping, undo, revisiting passes, wishlist and saves on a second device, a
 request, privacy between accounts, account switching in one browser, draft restore,
-older listings, and the guest → sign-up → publish path. `tests/e2e/pre-005.mjs` runs the
+older listings, and the signed-out path (opening screen → Sign up/Sign in → the
+requested page). `tests/e2e/pre-005.mjs` runs the
 same app against a database without 005, then applies 005 live. Catalog and geocoding calls
 use fixtures there. It does not exercise hosted email delivery, realtime, or the
 production Supabase project.

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Camera, ChevronLeft, ChevronRight, Search, Loader2, Star, Trash2, X, Check, RotateCcw, ChevronDown, CloudOff, BookOpen, Sparkles } from 'lucide-react';
+import { ArrowLeft, Camera, ChevronLeft, ChevronRight, Search, Loader2, Star, Trash2, X, Check, RotateCcw, ChevronDown, BookOpen, Sparkles } from 'lucide-react';
 import { GENRES, getJoinedGroups, uploadListingPhoto } from '../store';
 import { publishListing } from '../lib/trackedActions';
 import { friendlyError, notifyToast } from '../lib/cloud';
@@ -50,7 +50,7 @@ function processPhoto(file) {
 export default function PostBook({ user }) {
   const viewer = useViewer();
   const navigate = useNavigate();
-  const key = draftKey(viewer.isGuest ? null : user);
+  const key = draftKey(user);
   const [draft, setDraft] = useState(null);
   const [restoredAt, setRestoredAt] = useState(null);
   const [errors, setErrors] = useState({});
@@ -61,9 +61,8 @@ export default function PostBook({ user }) {
   const [published, setPublished] = useState(null);
   const busy = useRef(false);
   const top = useRef(null);
-  const browserOnly = !viewer.cloud;
 
-  // Restore this account's draft (or the guest draft) after refresh or sign-in.
+  // Restore this account's draft after a refresh, a failed publish, or signing in again.
   useEffect(() => {
     let live = true;
     loadDraft(key).then(saved => {
@@ -84,7 +83,7 @@ export default function PostBook({ user }) {
   const priceGuide = useMemo(() => (draft ? getPriceGuide({ isbn: normalizeIsbn(draft.isbn), format: draft.format, condition: draft.condition }) : null), [draft]);
 
   if (!draft) return <div className="flex-1 grid place-items-center"><Loader2 className="w-6 h-6 animate-spin text-paper-500" aria-label="Loading your draft" /></div>;
-  if (published) return <Published book={published} browserOnly={browserOnly || viewer.isGuest} onAnother={() => { setPublished(null); setDraft(blankDraft()); }} />;
+  if (published) return <Published book={published} onAnother={() => { setPublished(null); setDraft(blankDraft()); }} />;
 
   const goTo = step => { setDraft(current => ({ ...current, step })); top.current?.scrollTo?.({ top: 0 }); };
   const startOver = async () => {
@@ -157,34 +156,26 @@ export default function PostBook({ user }) {
   const publish = async () => {
     if (busy.current) return; // ignore double taps
     if (Object.keys(validate(2)).length) { setPreview(false); return; }
-    if (viewer.isGuest && viewer.cloud) {
-      // Keep the draft, sign up, then come straight back here.
-      await saveDraft(key, draft);
-      navigate(`/auth?mode=signup&next=${encodeURIComponent('/post')}&reason=publish`);
-      return;
-    }
     busy.current = true; setFailure('');
     try {
       let photos = draft.photos;
       const keep = viewer.migrationNeeded ? 4 : MAX_PHOTOS; // the pre-005 server stores four
-      if (viewer.cloud) {
-        // Upload photos one by one; uploaded URLs are written back into the draft so a
-        // retry after a failure doesn't upload them again.
-        for (let i = 0; i < Math.min(photos.length, keep); i++) {
-          if (!photos[i].src.startsWith('data:')) continue;
-          setPublishing({ label: `Uploading photo ${i + 1} of ${photos.length}`, progress: i / (photos.length + 1) });
-          const url = await uploadListingPhoto(photos[i].src);
-          photos = photos.map((photo, index) => (index === i ? { ...photo, src: url } : photo));
-          const snapshot = { ...draft, photos };
-          setDraft(snapshot); await saveDraft(key, snapshot);
-        }
+      // Upload photos one by one; uploaded URLs are written back into the draft so a
+      // retry after a failure doesn't upload them again.
+      for (let i = 0; i < Math.min(photos.length, keep); i++) {
+        if (!photos[i].src.startsWith('data:')) continue;
+        setPublishing({ label: `Uploading photo ${i + 1} of ${photos.length}`, progress: i / (photos.length + 1) });
+        const url = await uploadListingPhoto(photos[i].src);
+        photos = photos.map((photo, index) => (index === i ? { ...photo, src: url } : photo));
+        const snapshot = { ...draft, photos };
+        setDraft(snapshot); await saveDraft(key, snapshot);
       }
       setPublishing({ label: 'Publishing your listing', progress: photos.length / (photos.length + 1) });
       const book = await publishListing(listingArgs(photos.slice(0, keep).map(photo => photo.src), [(Math.random() - 0.5) * 0.002, (Math.random() - 0.5) * 0.002]));
       if (!book?.id) throw new Error('The listing wasn’t confirmed. Please try again.');
       await deleteDraft(key);
       setPreview(false); setPublished(book);
-      notifyToast({ message: browserOnly ? 'Saved in this browser.' : 'Your book is live for neighbors.' });
+      notifyToast({ message: 'Your book is live for neighbors.' });
     } catch (error) {
       setFailure(friendlyError(error));
     } finally { busy.current = false; setPublishing(null); }
@@ -213,13 +204,11 @@ export default function PostBook({ user }) {
     <div ref={top} className="flex-1 overflow-y-auto">
       <div className="max-w-2xl px-4 md:px-8 py-5 space-y-5">
         {restoredAt && <p className="alert-info flex items-center gap-2" role="status"><span className="flex-1">Restored your draft from {new Date(restoredAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}.</span><button aria-label="Dismiss" onClick={() => setRestoredAt(null)}><X className="w-4 h-4" /></button></p>}
-        {browserOnly && <p className="alert-preview"><CloudOff className="w-4 h-4 inline -mt-0.5 mr-1" /><strong>Browser-only preview.</strong> This copy of Ctrl+Us isn’t connected to the shared database, so your listing stays in this browser and no one else will see it.</p>}
         {viewer.migrationNeeded && <p className="alert-info">The database update for this version hasn’t been applied yet, so only your first four photos are kept and the description and edition notes aren’t saved.</p>}
-        {viewer.isGuest && viewer.cloud && <p className="alert-preview">You’re browsing as a guest. Fill in your listing and we’ll ask you to sign up before publishing. Your draft is kept.</p>}
 
         {step === 0 && <BookStep draft={draft} setDraft={setDraft} update={update} errors={errors} />}
         {step === 1 && <PhotoStep draft={draft} errors={errors} processing={processing} onAdd={addPhotos} onMove={movePhoto} onRemove={removePhoto} onClearCover={() => update({ catalogCoverUrl: null })} />}
-        {step === 2 && <OfferStep draft={draft} update={update} errors={errors} priceGuide={priceGuide} groups={viewer.isGuest ? [] : getJoinedGroups()} />}
+        {step === 2 && <OfferStep draft={draft} update={update} errors={errors} priceGuide={priceGuide} groups={getJoinedGroups()} />}
       </div>
     </div>
 
@@ -235,7 +224,7 @@ export default function PostBook({ user }) {
       {failure && <div role="alert" className="alert-error"><p className="font-medium">Not published yet.</p><p>{failure}</p><p className="mt-1">Your draft is safe. Try again when you’re ready.</p></div>}
       {publishing && <div role="status" aria-live="polite"><div className="progress"><span style={{ width: `${Math.round(publishing.progress * 100)}%` }} /></div><p className="hint mt-1">{publishing.label}…</p></div>}
       <div className="flex gap-2"><button className="btn-ghost" disabled={!!publishing} onClick={() => setPreview(false)}>Edit</button>
-        <button className="btn-primary flex-1" disabled={!!publishing} onClick={publish}>{publishing ? <><Loader2 className="w-4 h-4 animate-spin" />Publishing…</> : failure ? 'Try again' : viewer.isGuest && viewer.cloud ? 'Sign up to publish' : browserOnly ? 'Save preview listing' : 'Publish listing'}</button></div>
+        <button className="btn-primary flex-1" disabled={!!publishing} onClick={publish}>{publishing ? <><Loader2 className="w-4 h-4 animate-spin" />Publishing…</> : failure ? 'Try again' : 'Publish listing'}</button></div>
     </div>}>
       <div className="grid sm:grid-cols-[14rem_1fr] gap-5">
         <PhotoCarousel book={previewBook} variant="detail" />
@@ -447,11 +436,11 @@ function OfferStep({ draft, update, errors, priceGuide, groups }) {
   </div>;
 }
 
-function Published({ book, browserOnly, onAnother }) {
+function Published({ book, onAnother }) {
   return <div className="flex-1 overflow-y-auto"><div className="max-w-md mx-auto px-5 py-12 text-center space-y-5">
     <span className="inline-grid place-items-center w-16 h-16 rounded-full bg-forest-100 text-forest-800"><Check className="w-8 h-8" /></span>
-    <h1 className="display text-3xl font-semibold text-ink-900">{browserOnly ? 'Saved in this browser' : 'Your book is listed'}</h1>
-    <p className="text-ink-600">{browserOnly ? `“${book.title}” is saved as a preview listing on this device only.` : `“${book.title}” is now visible to readers nearby. We’ll let you know in Messages when someone asks for it.`}</p>
+    <h1 className="display text-3xl font-semibold text-ink-900">Your book is listed</h1>
+    <p className="text-ink-600">{`“${book.title}” is now visible to signed-in readers nearby. Requests from other readers appear in Messages.`}</p>
     <div className="flex flex-col gap-2">
       <Link className="btn-primary" to={`/book/${book.id}`}><BookOpen className="w-4 h-4" />View listing</Link>
       <button className="btn-secondary" onClick={onAnother}>List another book</button>

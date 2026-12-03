@@ -1,11 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { getBooks } from './store';
 import { trackPageview } from './lib/analytics';
-import { routeTemplate } from './lib/analyticsPolicy';
 import { ViewerProvider, useViewer } from './lib/viewer';
 import AppShell from './components/AppShell';
-import Splash from './components/Splash';
+import Splash, { SetupRequired } from './components/Splash';
+import { cloudEnabled } from './lib/cloud';
 import Welcome from './pages/Welcome';
 import AuthPage from './pages/Auth';
 import NewPassword from './pages/NewPassword';
@@ -28,13 +27,13 @@ function RouteAnalytics() {
   useEffect(() => {
     if (lastKey.current === location.key) return;
     lastKey.current = location.key;
-    if (routeTemplate(location.pathname) === '/book/:id' && getBooks().find(book => book.id === location.pathname.split('/')[2])?.isDemo) return;
     trackPageview(location.pathname);
   }, [location.key, location.pathname]);
   return null;
 }
 
-const OPEN_ROUTES = ['/welcome', '/auth', '/auth/reset', '/setup'];
+// Signed-out visitors can only reach the opening screen and the account pages.
+const OPEN_ROUTES = ['/welcome', '/auth', '/auth/reset'];
 
 function Gate({ children }) {
   const viewer = useViewer();
@@ -42,9 +41,11 @@ function Gate({ children }) {
   const here = `${location.pathname}${location.search}`;
   if (viewer.status === 'loading') return <Splash error={viewer.loadError} onRetry={viewer.retry} onSignOut={viewer.signOut} />;
   if (OPEN_ROUTES.includes(location.pathname)) return children;
+  // Everything else needs an account. The requested page is kept for after sign-in.
+  if (viewer.status !== 'account') return <Navigate to={`/welcome${here === '/' ? '' : `?next=${encodeURIComponent(here)}`}`} replace />;
+  if (location.pathname === '/setup') return children;
   // Accounts without a saved profile finish setup first (name + neighborhood).
-  if (viewer.status === 'account' && !viewer.user) return <Navigate to={`/setup?next=${encodeURIComponent(here)}`} replace />;
-  if (viewer.status === 'guest' && !viewer.user) return <Navigate to={`/welcome?next=${encodeURIComponent(here)}`} replace />;
+  if (!viewer.user) return <Navigate to={`/setup?next=${encodeURIComponent(here)}`} replace />;
   return children;
 }
 
@@ -53,7 +54,7 @@ function AppRoutes() {
   const user = viewer.user;
   return <Gate>
     <Routes>
-      <Route path="/welcome" element={viewer.status === 'account' && user ? <Navigate to="/" replace /> : <Welcome />} />
+      <Route path="/welcome" element={viewer.status === 'account' ? <Navigate to="/" replace /> : <Welcome />} />
       <Route path="/auth" element={<AuthPage />} />
       <Route path="/auth/reset" element={<NewPassword />} />
       <Route path="/setup" element={<ProfileSetup />} />
@@ -78,6 +79,9 @@ function AppRoutes() {
 }
 
 export default function App() {
+  // Without the Supabase settings there is no shared backend: explain how to fix it
+  // instead of running a disconnected copy of the site.
+  if (!cloudEnabled) return <SetupRequired />;
   return <BrowserRouter>
     <ViewerProvider>
       <RouteAnalytics />

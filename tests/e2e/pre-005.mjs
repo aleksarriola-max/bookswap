@@ -80,13 +80,13 @@ async function register(page, person) {
   await click(page, 'Create account');
   await waitText(page, 'Check your email');
   await confirm(person.email);
-  await click(page, 'Back to log in');
+  await click(page, 'Back to sign in');
   await login(page, person);
 }
 async function login(page, person) {
   await type(page, 'input[type="email"]', person.email);
   await type(page, 'input[type="password"]', person.password);
-  await click(page, 'Log in', 'form button.btn-primary');
+  await click(page, 'Sign in', 'form button.btn-primary');
 }
 async function setup(page) {
   await page.waitForFunction(() => location.pathname === '/setup');

@@ -30,7 +30,7 @@ export default function StudyFeedback() {
   return <div className="h-full overflow-y-auto p-5 space-y-4">
     <Link to="/" className="text-sm text-warm-600">← Browse</Link>
     <h1 className="text-xl font-bold text-warm-800">Study feedback</h1>
-    <p className="text-sm text-warm-600">Compared with how you usually buy, sell, or swap books, how much effort did this task take in Ctrl+Us?</p>
+    <p className="text-sm text-warm-600">Compared with how you usually buy, sell, or swap books, how much effort did this task take in BookSwap?</p>
     {!active && <p role="status" className="card p-3 text-sm text-warm-600">Feedback is only recorded for signed-in accounts on the shared app. Nothing will be saved in this session.</p>}
     <form className="card p-4 space-y-4" onSubmit={submit}>
       <fieldset className="space-y-2"><legend className="text-sm font-semibold text-warm-700 mb-1">Task</legend>

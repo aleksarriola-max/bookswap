@@ -143,7 +143,7 @@ try {
   const migratedBooks=(await db.query('select data from public.books')).rows.map(row=>row.data);
   assert.ok(migratedBooks.every(data=>data.exchangeMode==='exchange'));
   assert.ok((await db.query("select count(*)::int as n from public.requests where data->>'status' in ('loaned','returned')")).rows[0].n===0);
-  const seed=await readFile(new URL('../supabase/demo_seed.sql',import.meta.url),'utf8');
+  const seed=await readFile(new URL('./fixtures/legacy_demo_seed.sql',import.meta.url),'utf8');
   await db.exec(seed); await db.exec(seed);
   assert.equal((await db.query("select count(*)::int as n from public.books where data->>'isDemo'='true'")).rows[0].n,24);
   await as(reader);
@@ -230,4 +230,26 @@ try {
   assert.equal((await db.query('select * from public.book_decisions')).rows.length,0);
   await as(owner); await action('deleteBook',{bookId:noPhotos.id});
   console.log('PASS: 005 migration keeps legacy data, seller-photo ownership, idempotent publish, private swipes/profiles/reading shelf.');
+
+  // 006: the retired sample listings and fictional readers are removed; nothing real is.
+  await as(reader);
+  await action('decideBook',{bookId:'db000000-0000-4000-8000-000000000002',decision:'saved'});
+  await action('blockUser',{targetId:'de000000-0000-4000-8000-000000000003',targetName:'Sam (demo)'});
+  await db.exec('reset role');
+  const count=async sql=>(await db.query(sql)).rows[0].n;
+  const realBefore=await count("select count(*)::int as n from public.books where data->>'isDemo' is distinct from 'true'");
+  const requestsBefore=await count('select count(*)::int as n from public.requests');
+  const realUsersBefore=await count("select count(*)::int as n from auth.users where id::text not like 'de000000-%'");
+  assert.equal(await count("select count(*)::int as n from public.books where data->>'demoSeed'='ctrl-us-v1'"),24);
+  const cleanup=await readFile(new URL('../supabase/migrations/006_remove_demo_data.sql',import.meta.url),'utf8');
+  await db.exec(cleanup); await db.exec(cleanup);
+  assert.equal(await count("select count(*)::int as n from public.books where data->>'demoSeed'='ctrl-us-v1'"),0,'sample listings removed');
+  assert.equal(await count("select count(*)::int as n from auth.users where id::text like 'de000000-%'"),0,'fictional readers removed');
+  assert.equal(await count("select count(*)::int as n from public.books where data->>'isDemo' is distinct from 'true'"),realBefore,'every real listing kept');
+  assert.equal(await count('select count(*)::int as n from public.requests'),requestsBefore,'real requests kept');
+  assert.equal(await count("select count(*)::int as n from auth.users where id::text not like 'de000000-%'"),realUsersBefore,'real accounts kept');
+  assert.equal(await count("select count(*)::int as n from public.book_decisions where book_id::text like 'db000000-%'"),0,'saves of sample books removed');
+  assert.equal(await count("select count(*)::int as n from public.blocks where target_id::text like 'de000000-%'"),0);
+  assert.equal(await count('select count(*)::int as n from public.blocks'),1,'blocks between real readers kept');
+  console.log('PASS: 006 removes only the seeded sample listings and fictional readers (re-runnable).');
 } finally { await db.close(); }

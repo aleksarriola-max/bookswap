@@ -1,4 +1,5 @@
-// Listing drafts, one per account (or "guest"), kept in IndexedDB so photos fit.
+// Listing drafts, one per account, kept in IndexedDB so photos fit. (The database keeps its
+// original "ctrl-us" name so drafts saved before the BookSwap rename are not lost.)
 // Falls back to memory if IndexedDB is unavailable (private mode, blocked storage).
 
 const DB = 'ctrl-us';
@@ -45,7 +46,7 @@ export async function deleteDraft(key) {
   memory.delete(key);
   try { await run('readwrite', store => store.delete(key)); } catch { /* ignore */ }
 }
-// After a guest signs in, their unfinished draft follows them into the account,
+// A draft started in the retired guest preview follows the person into their account,
 // unless the account already has a newer draft of its own.
 export async function adoptGuestDraft(accountKey) {
   const guest = await loadDraft('guest');

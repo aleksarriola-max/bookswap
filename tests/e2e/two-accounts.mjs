@@ -1,6 +1,6 @@
 // Browser end-to-end test against a local Supabase stand-in (tests/e2e/emulator.mjs).
 // Builds the app with VITE_SUPABASE_* pointing at the emulator, then drives real Chrome
-// (puppeteer) through the two-account flow plus guest publishing, drafts, failures and
+// (puppeteer) through the two-account flow plus the signed-out path, drafts, failures and
 // privacy checks. Book catalog and geocoding calls are answered with fixtures.
 //
 //   node tests/e2e/two-accounts.mjs            (SHOTS=dir to save screenshots)
@@ -146,7 +146,7 @@ async function signUp(page, { name, email, password }) {
 async function logIn(page, { email, password }, { expectError } = {}) {
   await type(page, 'input[type="email"]', email);
   await type(page, 'input[type="password"]', password);
-  await click(page, 'Log in', 'button[type="submit"], form button.btn-primary');
+  await click(page, 'Sign in', 'button[type="submit"], form button.btn-primary');
   if (expectError) return waitText(page, expectError);
 }
 async function setUpProfile(page, button = 'Save and continue') {
@@ -166,17 +166,17 @@ try {
   const { page: a } = await device({ mobile: true });
   const { page: b } = await device();
 
-  await step('1. A signs up with email confirmation, logs in, and completes the profile', async () => {
+  await step('1. A signs up with email confirmation, signs in, and completes the profile', async () => {
     await a.goto(APP);
     await waitPath(a, '/welcome');
     await shot(a, 'mobile-welcome');
     await audit(a, 'welcome (mobile)');
-    await click(a, 'Create a free account');
+    await click(a, 'Sign up — it’s free');
     await signUp(a, A);
-    await click(a, 'Back to log in');
+    await click(a, 'Back to sign in');
     await logIn(a, A, { expectError: 'Confirm your email first' });
     await call('/__test/confirm', { email: A.email });
-    await click(a, 'Log in', 'form button.btn-primary');
+    await click(a, 'Sign in', 'form button.btn-primary');
     await setUpProfile(a);
     await waitHome(a);
     await page_ready(a);
@@ -274,7 +274,7 @@ try {
     await b.goto(`${APP}/auth?mode=signup`);
     await signUp(b, B);
     await call('/__test/confirm', { email: B.email });
-    await click(b, 'Back to log in');
+    await click(b, 'Back to sign in');
     await logIn(b, B);
     await setUpProfile(b);
     await waitHome(b);
@@ -424,7 +424,7 @@ try {
     await waitText(a, 'Restored your draft');
     assert.equal(await a.$eval('#title', el => el.value), 'Draft Restore Test');
     await a.goto(`${APP}/account`);
-    await click(a, 'Log out');
+    await click(a, 'Sign out');
     await waitPath(a, '/welcome');
     const leftovers = await a.evaluate(() => Object.keys(localStorage).filter(key => /^sb-.*auth-token$|^ctrl-us-profile:/.test(key)));
     assert.deepEqual(leftovers, [], 'logout leaves no session or profile in browser storage');
@@ -437,7 +437,7 @@ try {
     await a.goto(`${APP}/shelves?tab=saved`);
     await waitText(a, 'Piranesi');
     await a.goto(`${APP}/account`);
-    await click(a, 'Log out');
+    await click(a, 'Sign out');
     await waitPath(a, '/welcome');
     await a.goto(`${APP}/auth?mode=login`);
     await logIn(a, A);
@@ -448,18 +448,33 @@ try {
     await waitText(a, 'Nothing saved yet');
   });
 
-  await step('8. A guest is labeled, sees only samples, and is guided through sign-up back to the kept draft', async () => {
+  await step('8. Signed out: only the opening screen and sign-in are reachable; Sign up returns to the requested page', async () => {
     const { page: g } = await device({ mobile: true });
-    await g.goto(APP);
-    await click(g, 'Look around as a guest');
-    await setUpProfile(g, 'Start browsing');
-    await waitText(g, 'Preview with sample books');
-    await waitText(g, 'Guest');
-    const card = await topCard(g);
-    assert.ok(card && !/Piranesi|Quiet|Kindred|Left Hand/.test(card), 'guests never see real listings');
-    await shot(g, 'mobile-guest-discover');
+    // Leftovers from the retired browser-only preview are cleared on load.
+    await g.goto(`${APP}/welcome`);
+    await g.evaluate(() => localStorage.setItem('bookswap_books', JSON.stringify([{ id: 'x', title: 'Old Sample', isDemo: true }])));
+    for (const path of [`/book/${piranesiId}`, '/shelves', '/messages', '/community']) {
+      await g.goto(`${APP}${path}`);
+      await waitPath(g, '/welcome');
+      assert.ok(!/Piranesi|Quiet Book/.test(await g.evaluate(() => document.body.innerText)), `no listings shown signed out (${path})`);
+    }
+    assert.equal(await g.evaluate(() => localStorage.getItem('bookswap_books')), null, 'old preview data removed');
+    const text = await g.evaluate(() => document.body.innerText);
+    assert.ok(/Sign up/.test(text) && /Sign in/.test(text), 'Sign up and Sign in are visible on the opening screen');
+    assert.ok(!/guest|sample|preview/i.test(text), 'no guest or sample wording');
+    const anonBooks = await g.evaluate(async (base, key) => (await (await fetch(`${base}/rest/v1/books?select=data`, { headers: { apikey: key } })).json()), emu.url, 'local-emulator-key');
+    assert.ok(Array.isArray(anonBooks) ? anonBooks.length === 0 : true, 'signed-out requests cannot read listings');
+    await shot(g, 'mobile-welcome-signed-out');
     await g.goto(`${APP}/post`);
-    await type(g, '#title', 'Guest Book');
+    await waitPath(g, '/welcome');
+    await click(g, 'Sign up', 'header a');
+    await signUp(g, G);
+    await call('/__test/confirm', { email: G.email });
+    await click(g, 'Back to sign in');
+    await logIn(g, G);
+    await setUpProfile(g);
+    await waitPath(g, '/post');
+    await type(g, '#title', 'New Reader Book');
     await type(g, '#author', 'G. Writer');
     await click(g, 'Continue');
     await (await g.waitForSelector('input[type="file"]')).uploadFile(photos[2]);
@@ -469,23 +484,15 @@ try {
     await click(g, 'Swap', '[role="radio"]');
     await type(g, '#wanted', 'Anything by Le Guin');
     await click(g, 'Preview listing');
-    await click(g, 'Sign up to publish');
-    await signUp(g, G);
-    await call('/__test/confirm', { email: G.email });
-    await click(g, 'Back to log in');
-    await logIn(g, G);
-    await setUpProfile(g);
-    await waitPath(g, '/post');
-    await waitText(g, 'Restored your draft');
-    await waitText(g, 'Sell or swap?'); // back on the step the guest left
-    await click(g, 'Preview listing');
-    await waitText(g, 'Guest Book');
     await waitText(g, '1 photo of your copy');
     await click(g, 'Publish listing');
     await waitText(g, 'Your book is listed', 20000);
+    const [row] = await emu.sql("select owner_id, data from public.books where data->>'title' = 'New Reader Book'");
+    assert.ok(row.data.sellerPhotos[0].includes(`/book-covers/${row.owner_id}/`), 'photo stored in the new account’s folder');
   });
 
-  await step('9. Connected screens still render in the new shell (community, feedback, grid and map views)', async () => {
+  await step('9. Connected screens still render in the new shell (community, feedback, grid and map views); flagged sample rows never show', async () => {
+    await call('/__test/sql', { sql: "insert into public.books(id, owner_id, data) select gen_random_uuid(), owner_id, data || jsonb_build_object('id', gen_random_uuid(), 'title', 'Leftover Sample', 'isDemo', true) from public.books where data->>'title' = 'Piranesi'" });
     for (const route of ['/community', '/study-feedback']) {
       await b.goto(`${APP}${route}`);
       await b.waitForFunction(() => document.querySelector('h1, h2'));
@@ -494,6 +501,8 @@ try {
     await b.goto(APP);
     await click(b, 'Grid');
     await waitText(b, 'Piranesi');
+    await new Promise(r => setTimeout(r, 500));
+    assert.ok(!(await b.evaluate(() => document.body.innerText)).includes('Leftover Sample'), 'rows flagged isDemo are hidden');
     await shot(b, 'desktop-discover-grid');
     await click(b, 'Map');
     await b.waitForSelector('.leaflet-container, .neighborhood-map');
@@ -501,7 +510,7 @@ try {
   });
 
   assert.deepEqual(errors.filter(message => !/WebSocket|realtime/i.test(message)), [], 'no uncaught page errors');
-  console.log(`PASS: browser E2E (${results.length} steps) — two-account flow, guest publish, drafts, failures, privacy, legacy listings.`);
+  console.log(`PASS: browser E2E (${results.length} steps) — two-account flow, signed-out path, drafts, failures, privacy, legacy listings.`);
 } catch (error) {
   console.error('FAILED after:', results.at(-1) || '(start)');
   console.error(error);

@@ -1,4 +1,4 @@
-# Ctrl+Us book-pricing research
+# BookSwap book-pricing research
 
 Research date: October 11, 2026. Initial market assumption: US, USD, physical books, local pickup. Confirm the market before implementation.
 
@@ -59,7 +59,7 @@ Each computed guide: matched criteria, eligible observation IDs, seller count, m
 - Keep the research sample clearly distinct from fictional demo content. If compliant price reuse cannot be established, provide external comparison links instead of an automated range.
 - Pilot the guide with ordinary books; route textbooks with access codes, collectible copies and bundles to manual comparison. An expired/missing code can make a textbook offer incomparable.
 - Recheck availability and prices before presentation, subject to source-specific retention requirements. Do not label old observations “live.”
-- Later, use consented confirmed Ctrl+Us sale amounts as a separate internal source. Exclude cancelled requests, unconfirmed payments, giveaways, trades and demo activity. Monitor repeated-counterparty or suspicious records before using them as price evidence.
+- Later, use consented confirmed BookSwap sale amounts as a separate internal source. Exclude cancelled requests, unconfirmed payments, giveaways, trades and demo activity. Monitor repeated-counterparty or suspicious records before using them as price evidence.
 
 ## Remaining work
 

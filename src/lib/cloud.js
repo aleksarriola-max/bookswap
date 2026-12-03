@@ -14,7 +14,7 @@ export const needsMigration = () => missingMigration;
 let lastRefreshAt = 0;
 export const lastRefreshed = () => lastRefreshAt;
 let identity = null;
-let guestMode = false;
+let guestMode = false; // true while nobody is signed in
 let version = 0;
 let refreshQueue = Promise.resolve();
 const listeners = new Set();
@@ -69,10 +69,11 @@ export async function refreshCloud() {
 
 // Turn backend/network errors into something a reader can act on.
 export function friendlyError(error) {
-  const message = error?.message || '';
+  // Older server functions still name the app's previous brand in a few messages.
+  const message = (error?.message || '').replace(/Ctrl\+Us/g, 'BookSwap');
   if (error?.name === 'TypeError' && /fetch|network|load failed/i.test(message)) return 'You appear to be offline. Check your connection and try again.';
   if (/Failed to fetch|NetworkError|Load failed/i.test(message)) return 'You appear to be offline. Check your connection and try again.';
-  if (/JWT|session|sign in first/i.test(message)) return 'Your session ended. Log in again to continue.';
+  if (/JWT|session|sign in first/i.test(message)) return 'Your session ended. Sign in again to continue.';
   if (/Could not find the function|unknown action|schema cache/i.test(message)) return 'The server needs the latest database update before this works. Ask the project admin to run the pending migration.';
   return message || 'Couldn’t save. Please try again.';
 }
@@ -107,7 +108,7 @@ export function patchCloudCache(table, update) {
 
 export async function uploadCover(dataUrl) {
   if (!dataUrl?.startsWith('data:')) return dataUrl;
-  if (!identity) throw new Error('Log in to upload photos.');
+  if (!identity) throw new Error('Sign in to upload photos.');
   const blob = await (await fetch(dataUrl)).blob();
   if (blob.size > 5 * 1024 * 1024) throw new Error('Choose a cover image smaller than 5 MB.');
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(blob.type)) throw new Error('Use a JPG, PNG, or WebP cover.');

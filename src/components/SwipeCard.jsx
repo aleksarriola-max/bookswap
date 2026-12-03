@@ -75,7 +75,6 @@ export default function SwipeCard({ book, distance, wishlistMatch, onDecide, onO
     <div className="absolute inset-x-0 bottom-0 p-5 pt-10 text-ivory">
       <div className="flex flex-wrap gap-1.5 mb-2.5">
         {wishlistMatch && <span className="badge bg-clay-500 text-white"><Sparkles className="w-3 h-3" />On your wishlist</span>}
-        {book.isDemo && <span className="badge bg-[#EEF1F8] text-[#2E3B63]">Sample listing</span>}
         {book.status === 'requested' && <span className="badge bg-white/20 text-white">Others have asked</span>}
       </div>
       <button type="button" onClick={() => onOpen(book)} className="text-left block focus-visible:outline-white">

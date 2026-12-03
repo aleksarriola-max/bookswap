@@ -5,7 +5,6 @@ import { CoverImage } from '../components/BookCover';
 import Sheet from '../components/Sheet';
 import { listingImages } from '../lib/images';
 import { useStoreVersion, runAction, notifyToast } from '../lib/cloud';
-import { useViewer } from '../lib/viewer';
 import { matchWish } from '../lib/community';
 import { getBooks, canSeeBook, deleteBook, getRequests, getDecisions, clearDecision, clearPassed, getMyWishes, addWish, removeWish, getNearbyBooks, getReadingEntries, saveReadingEntry, removeReadingEntry, GENRES } from '../store';
 
@@ -16,7 +15,6 @@ const VIEW_KEY = 'ctrl-us-shelf-view';
 
 export default function Shelves({ user }) {
   useStoreVersion();
-  const viewer = useViewer();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const tab = TABS.some(([id]) => id === params.get('tab')) ? params.get('tab') : 'listings';
@@ -31,7 +29,7 @@ export default function Shelves({ user }) {
   const setTab = id => { setParams({ tab: id }, { replace: true }); setFilter('all'); setQuery(''); };
 
   const books = getBooks();
-  const nearby = useMemo(() => getNearbyBooks(user.lat, user.lng, 10).filter(book => book.ownerId !== user.id && !book.isDemo), [user, books]); // eslint-disable-line react-hooks/exhaustive-deps
+  const nearby = useMemo(() => getNearbyBooks(user.lat, user.lng, 10).filter(book => book.ownerId !== user.id), [user, books]); // eslint-disable-line react-hooks/exhaustive-deps
   const requests = getRequests();
 
   // Normalize every shelf into the same item shape.
@@ -51,7 +49,7 @@ export default function Shelves({ user }) {
       const snap = decision.snapshot || {};
       const remove = async () => { if (await runAction(() => clearDecision(decision.bookId))) notifyToast({ message: decision.decision === 'saved' ? 'Removed from saved.' : 'Back in your discovery deck.' }); };
       return { key: decision.bookId, decision: decision.decision, title: book?.title || snap.title || 'Unknown book', author: book?.author || snap.author || '', src: book ? listingImages(book).lead?.src : snap.cover, added: decision.decidedAt,
-        state: live ? 'available' : 'unavailable', badge: !live ? ['No longer available', 'muted'] : (book.isDemo || snap.isDemo) ? ['Sample', 'sample'] : book.status === 'requested' ? ['Requested by others', 'accent'] : null,
+        state: live ? 'available' : 'unavailable', badge: !live ? ['No longer available', 'muted'] : book.status === 'requested' ? ['Requested by others', 'accent'] : null,
         dim: !live, open: () => navigate(`/book/${decision.bookId}`),
         actions: decision.decision === 'saved' ? [['View listing', Eye, () => navigate(`/book/${decision.bookId}`)], ['Remove from saved', Heart, remove, 'danger']] : [['Return to deck', Undo2, remove]] };
     });
@@ -82,7 +80,6 @@ export default function Shelves({ user }) {
   return <div className="flex-1 min-h-0 overflow-y-auto">
     <div className="px-4 md:px-8 pt-3 md:pt-6 pb-10 max-w-6xl">
       <h1 className="display text-2xl md:text-3xl font-semibold text-ink-900">Your shelves</h1>
-      {viewer.isGuest && <p className="alert-preview mt-3">Guest shelves stay in this browser only. {viewer.cloud && <Link className="link" to="/auth?mode=signup&next=%2Fshelves">Sign up</Link>}{viewer.cloud && ' to keep them on every device.'}</p>}
 
       <div role="tablist" aria-label="Shelves" className="mt-4 flex gap-1 overflow-x-auto scrollbar-hide border-b border-paper-200 -mx-4 px-4 md:mx-0 md:px-0">
         {TABS.map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`shrink-0 px-3.5 py-2.5 text-sm font-medium border-b-2 -mb-px transition ${tab === id ? 'border-forest-700 text-ink-900' : 'border-transparent text-paper-700 hover:text-ink-800'}`}>{label}</button>)}
@@ -130,7 +127,7 @@ export default function Shelves({ user }) {
 
 function Badge({ badge }) {
   const [label, tone] = badge;
-  const styles = { ok: 'bg-forest-50 text-forest-800', accent: 'bg-clay-50 text-clay-800', muted: 'bg-paper-100 text-paper-700', sample: 'bg-[#EEF1F8] text-[#2E3B63]' };
+  const styles = { ok: 'bg-forest-50 text-forest-800', accent: 'bg-clay-50 text-clay-800', muted: 'bg-paper-100 text-paper-700' };
   return <span className={`badge ${styles[tone] || styles.muted}`}>{label}</span>;
 }
 

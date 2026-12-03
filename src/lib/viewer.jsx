@@ -1,14 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { cloudEnabled, supabase, setGuestMode, setCloudIdentity, clearCloudCache, refreshCloud, reportError, useStoreVersion, needsMigration, friendlyError } from './cloud';
-import { getUser, setAccountProfile, getAccountProfileFromCache, getCachedAccountProfile, forgetCachedAccountProfile, profileFromMetadata, saveProfile, decideBook, saveReadingEntry, getDecisions } from '../store';
+import { getUser, purgeBrowserPreviewData, setAccountProfile, getAccountProfileFromCache, getCachedAccountProfile, forgetCachedAccountProfile, profileFromMetadata, saveProfile, decideBook, saveReadingEntry, getDecisions } from '../store';
 import { getPersonal } from './personal';
 import { adoptGuestDraft, draftKey } from './drafts';
 
 const ViewerContext = createContext(null);
 export const useViewer = () => useContext(ViewerContext);
 
-// One-time move of the old browser-only favorites and reading tracker into the account.
+// One-time move of favorites and reading entries kept by older app versions into the account.
 async function importBrowserShelf(userId) {
   const flag = `ctrl-us-imported:${userId}`;
   if (localStorage.getItem(flag) || needsMigration()) return;
@@ -38,7 +38,8 @@ export function ViewerProvider({ children }) {
   const userId = session?.user?.id || null;
 
   useEffect(() => {
-    if (!cloudEnabled) { setGuestMode(true); return undefined; }
+    if (!cloudEnabled) return undefined;
+    purgeBrowserPreviewData();
     const { data } = supabase.auth.onAuthStateChange((event, next) => {
       if (event === 'PASSWORD_RECOVERY') setTimeout(() => navigateRef.current('/auth/reset'), 0);
       const nextId = next?.user?.id || null;
@@ -102,12 +103,11 @@ export function ViewerProvider({ children }) {
 
   const isAccount = Boolean(cloudEnabled && session);
   const value = {
-    status: session === undefined || (isAccount && loadedFor !== userId) ? 'loading' : isAccount ? 'account' : 'guest',
+    status: session === undefined || (isAccount && loadedFor !== userId) ? 'loading' : isAccount ? 'account' : 'signedOut',
     user: getUser(),
     session: session || null,
     email: session?.user?.email || '',
     metadataName: session?.user?.user_metadata?.name || '',
-    isGuest: !isAccount,
     cloud: cloudEnabled,
     loadError, retry, signOut,
     migrationNeeded: isAccount && needsMigration(),

@@ -1,4 +1,4 @@
--- Ctrl+Us revamp: profiles, saved/passed swipes, synced reading shelf, richer listings.
+-- BookSwap revamp: profiles, saved/passed swipes, synced reading shelf, richer listings.
 -- Run after 004_marketplace.sql. Additive only: no existing rows are changed or removed.
 -- Older listings keep imageDataUrl/photoUrls; the app derives seller photos from them.
 -- Safe to re-run: every step checks whether it has already been applied.

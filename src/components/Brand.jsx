@@ -9,6 +9,6 @@ export function BrandMark({ className = 'w-8 h-8' }) {
 export default function Brand({ size = 'md' }) {
   return <span className="inline-flex items-center gap-2.5">
     <BrandMark className={size === 'lg' ? 'w-11 h-11' : 'w-8 h-8'} />
-    <span className={`display font-semibold text-ink-900 ${size === 'lg' ? 'text-3xl' : 'text-xl'}`}>Ctrl+Us</span>
+    <span className={`display font-semibold text-ink-900 ${size === 'lg' ? 'text-3xl' : 'text-xl'}`}>BookSwap</span>
   </span>;
 }
