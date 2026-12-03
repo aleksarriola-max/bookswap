@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { findMeetupPlaces } from '../lib/discovery';
 
 const SUGGESTED_SPOTS = [
-  { name: 'Public library', detail: 'A staffed, well-known public place' },
-  { name: 'Busy café', detail: 'Choose one with indoor seating' },
-  { name: 'Community center', detail: 'Meet in the public lobby' },
+  { name: 'Public Library', detail: 'A staffed, well-known public place' },
+  { name: 'Busy Café', detail: 'Choose one with indoor seating' },
+  { name: 'Community Center', detail: 'Meet in the public lobby' },
 ];
 
 export default function MeetupPlaces({ user, onSelect }) {
@@ -24,14 +24,14 @@ export default function MeetupPlaces({ user, onSelect }) {
     finally { setBusy(false); }
   }
   return <div className="space-y-2">
-    <button type="button" className="btn-secondary text-xs w-full" disabled={busy} onClick={load}>{busy ? 'Finding places…' : 'Find nearby cafés & libraries'}</button>
+    <button type="button" className="btn-secondary text-xs w-full" disabled={busy} onClick={load}>{busy ? 'Finding Places…' : 'Find Nearby Cafés & Libraries'}</button>
     {status && <p role="status" className="text-xs text-warm-600">{status}</p>}
     {places.map(place => <div key={place.id} className="rounded-xl border border-warm-200 p-2 text-xs">
       <button type="button" className="text-left text-warm-800 font-semibold w-full" onClick={() => onSelect(`${place.name} (${place.kind})`)}>{place.name} · {place.distance.toFixed(1)} km</button>
       <a className="block text-warm-500 underline mt-1" href={`https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lng}#map=18/${place.lat}/${place.lng}`} target="_blank" rel="noreferrer">View {place.kind} on map ↗</a>
     </div>)}
     {!places.length && status && <div className="rounded-xl border border-warm-100 bg-warm-50 p-3 space-y-2">
-      <p className="text-xs font-semibold text-warm-700">Suggested public places</p>
+      <p className="text-xs font-semibold text-warm-700">Suggested Public Places</p>
       <div className="grid grid-cols-1 gap-1.5">
         {SUGGESTED_SPOTS.map(spot => <button key={spot.name} type="button" className="rounded-lg border border-warm-200 bg-white px-3 py-2 text-left hover:border-warm-400" onClick={() => onSelect(`${spot.name} (agree on a specific location in chat)`)}>
           <span className="block text-xs font-semibold text-warm-800">{spot.name}</span>

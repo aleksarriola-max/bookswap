@@ -18,6 +18,9 @@ assert.equal(routeTemplate('/book/xyz/'), '/book/:id');
 assert.equal(routeTemplate('/study-feedback'), '/study-feedback');
 assert.equal(routeTemplate('/'), '/');
 assert.equal(routeTemplate('/unknown/route'), null);
+assert.equal(routeTemplate('/shelves?tab=saved'), '/shelves');
+assert.equal(routeTemplate('/auth/reset#access_token=secret'), '/auth/reset');
+assert.equal(routeTemplate('/setup?next=%2Fpost'), '/setup');
 
 const sdkCapture = {
   uuid: 'u1', event: 'request_submitted', timestamp: new Date(),
@@ -33,7 +36,7 @@ const cleaned = sanitizeCapture(sdkCapture, { testMode: true });
 assert.deepEqual(Object.keys(cleaned).sort(), ['event', 'properties', 'timestamp', 'uuid']);
 assert.deepEqual(cleaned.properties, { token: 'phc_x', distinct_id: '0192-random', $session_id: 's1', $lib: 'web', $lib_version: '1', $process_person_profile: false, listing_type: 'sale', test_mode: true, $geoip_disable: true });
 
-const pageview = sanitizeCapture({ uuid: 'u2', event: '$pageview', properties: { token: 't', distinct_id: 'd', route: '/handoff/:id', $current_url: 'https://app.example/handoff/1?code=SECRET', title: 'Ctrl+Us' } });
+const pageview = sanitizeCapture({ uuid: 'u2', event: '$pageview', properties: { token: 't', distinct_id: 'd', route: '/handoff/:id', $current_url: 'https://app.example/handoff/1?code=SECRET', title: 'BookSwap' } });
 assert.deepEqual(pageview.properties, { token: 't', distinct_id: 'd', route: '/handoff/:id', test_mode: false, $geoip_disable: true, $current_url: '/handoff/:id', $pathname: '/handoff/:id' });
 
 for (const event of ['$autocapture', '$exception', '$pageleave', '$snapshot', '$web_vitals', '$identify', '$set', 'made_up']) assert.equal(sanitizeCapture({ event, properties: { token: 't' } }), null, event);
