@@ -1,4 +1,5 @@
--- Run as database administrator after migration 003. Safe to run again.
+-- TEST FIXTURE ONLY. The retired school-preview seed, kept so tests can prove migration 006
+-- removes exactly what it created. Never run this against a real project.
 -- Fictional users have no email, password or login identity.
 begin;
 do $$

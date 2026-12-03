@@ -21,8 +21,8 @@ export default function HandoffQR({ request, onClose }) {
     <div role="dialog" aria-modal="true" aria-label="Handoff QR" className="card p-5 max-w-sm text-center space-y-3">
       <h2 className="font-bold text-warm-800">Handoff QR 📦</h2>
       <p className="text-sm text-warm-600">{request.requesterName} scans this with their phone camera, signs in, and confirms receipt.</p>
-      {image ? <img className="mx-auto" src={image} alt="Scan to confirm receiving this book" width={240} height={240} /> : <p role="status">{error || 'Generating code…'}</p>}
-      {url && <><label className="block text-xs text-warm-500">Or share this link with the recipient<input aria-label="Handoff link" className="input mt-1 text-xs" readOnly value={url} onFocus={e => e.target.select()} /></label><p className="text-xs text-warm-500">Expires after 24 hours. Only the intended recipient can confirm once.</p></>}
+      {image ? <img className="mx-auto" src={image} alt="Scan to confirm receiving this book" width={240} height={240} /> : <p role="status">{error || 'Generating Code…'}</p>}
+      {url && <><label className="block text-xs text-warm-500">Or Share This Link with the Recipient<input aria-label="Handoff link" className="input mt-1 text-xs" readOnly value={url} onFocus={e => e.target.select()} /></label><p className="text-xs text-warm-500">Expires after 24 hours. Only the intended recipient can confirm once.</p></>}
       <button className="btn-secondary w-full" onClick={onClose}>Close</button>
     </div>
   </div>;

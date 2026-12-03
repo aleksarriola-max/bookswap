@@ -5,7 +5,7 @@ import 'leaflet/dist/leaflet.css';
 export default function JourneyMap({ book }) {
   const container = useRef(null);
   useEffect(() => {
-    const points = [{ lat: book.originLat ?? book.lat, lng: book.originLng ?? book.lng, userName: 'First neighborhood' }, ...(book.journey || [])].filter(point => Number.isFinite(point.lat) && Number.isFinite(point.lng));
+    const points = [{ lat: book.originLat ?? book.lat, lng: book.originLng ?? book.lng, userName: 'First Neighborhood' }, ...(book.journey || [])].filter(point => Number.isFinite(point.lat) && Number.isFinite(point.lng));
     if (!points.length) return;
     const map = L.map(container.current, { scrollWheelZoom: false });
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
@@ -19,5 +19,5 @@ export default function JourneyMap({ book }) {
     const observer = new ResizeObserver(() => map.invalidateSize()); observer.observe(container.current);
     return () => { observer.disconnect(); map.remove(); };
   }, [book]);
-  return <section className="card p-3 space-y-2"><h3 className="font-bold text-sm text-warm-800">This book’s journey 🗺️</h3><div className="neighborhood-map" style={{ height: 240 }} ref={container} /><p className="text-xs text-warm-500">Neighborhoods are approximate. Older handoffs without a location stay in the written history.</p></section>;
+  return <section className="card p-3 space-y-2"><h3 className="font-bold text-sm text-warm-800">This Book’s Journey 🗺️</h3><div className="neighborhood-map" style={{ height: 240 }} ref={container} /><p className="text-xs text-warm-500">Neighborhoods are approximate. Older handoffs without a location stay in the written history.</p></section>;
 }
