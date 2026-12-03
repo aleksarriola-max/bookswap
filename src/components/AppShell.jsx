@@ -9,7 +9,7 @@ import { getRequestsForUser } from '../store';
 const NAV = [
   { to: '/', label: 'Discover', icon: Compass, end: true },
   { to: '/shelves', label: 'Shelves', icon: Library },
-  { to: '/post', label: 'List a book', short: 'List', icon: Plus, primary: true },
+  { to: '/post', label: 'List a Book', short: 'List', icon: Plus, primary: true },
   { to: '/messages', label: 'Messages', icon: MessageCircle, badge: true },
   { to: '/account', label: 'Account', icon: UserRound },
 ];
@@ -22,12 +22,12 @@ export function AccountStatus({ compact = false }) {
     const name = viewer.user?.name || 'Reader';
     return <Link to="/account" className="inline-flex items-center gap-2 rounded-full pl-1 pr-3 py-1 hover:bg-paper-100" aria-label={`Account: ${name}, signed in`}>
       <span className="w-8 h-8 rounded-full bg-forest-700 text-ivory grid place-items-center text-sm font-semibold">{name.slice(0, 1).toUpperCase()}</span>
-      {!compact && <span className="text-sm text-left leading-tight"><span className="block font-medium text-ink-800 truncate max-w-[9rem]">{name}</span><span className="block text-xs text-forest-700">Signed in</span></span>}
+      {!compact && <span className="text-sm text-left leading-tight"><span className="block font-medium text-ink-800 truncate max-w-[9rem]">{name}</span><span className="block text-xs text-forest-700">Signed In</span></span>}
     </Link>;
   }
   return <div className="flex items-center gap-1.5">
-    <Link to={`/auth?mode=login&next=${next}`} className={`btn-ghost text-sm py-1.5 ${compact ? 'px-2' : 'px-3'}`}>Sign in</Link>
-    <Link to={`/auth?mode=signup&next=${next}`} className={`btn-primary text-sm py-1.5 ${compact ? 'px-3' : 'px-4'}`}>Sign up</Link>
+    <Link to={`/auth?mode=login&next=${next}`} className={`btn-ghost text-sm py-1.5 ${compact ? 'px-2' : 'px-3'}`}>Sign In</Link>
+    <Link to={`/auth?mode=signup&next=${next}`} className={`btn-primary text-sm py-1.5 ${compact ? 'px-3' : 'px-4'}`}>Sign Up</Link>
   </div>;
 }
 

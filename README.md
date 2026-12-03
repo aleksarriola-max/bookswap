@@ -65,15 +65,31 @@ an account. There is no guest mode, browser-only mode or sample data.
    built-in email sender is heavily rate-limited and meant for testing; for real users
    configure your own SMTP provider (Authentication → Emails → SMTP Settings) and set
    the sender name to **BookSwap**.
+   **Email confirmation (recommended: on).** BookSwap is for real people meeting to
+   exchange books, so every account should belong to a reachable inbox: confirmation
+   blocks sign-ups with mistyped or someone else's address and makes sure password
+   reset works later. The app reads the project's public `/auth/v1/settings` and follows
+   what sign-up actually returns:
+   - *Confirmation on:* sign-up sends the email and shows **Check Your Email** with
+     **Resend Confirmation Email** (limited to one per minute), **Back to Sign In** and
+     **Use a Different Email**. Opening the link signs the person in and continues to
+     profile setup. Signing in before confirming explains it and offers a new link.
+   - *Confirmation off:* sign-up returns a session and goes straight into the app; no
+     email is promised or shown.
+   - Expired or reused links, failed email delivery (for example SMTP errors), rate
+     limits and already-registered addresses each get a specific message, and the form
+     keeps what was typed. Check Your Email appears only after an email was really sent.
+   Confirmation links expire per Authentication → Providers → Email → *Email OTP
+   expiration* (default one hour).
 6. Brand the auth emails: in Authentication → Emails → Templates, paste the matching
    file from `supabase/templates/` into each template and set these subjects:
 
    | Template | File | Subject |
    | --- | --- | --- |
-   | Confirm signup | `confirm_signup.html` | Confirm your BookSwap account |
-   | Reset password | `reset_password.html` | Reset your BookSwap password |
-   | Magic link | `magic_link.html` | Your BookSwap sign-in link |
-   | Change email address | `change_email.html` | Confirm your new BookSwap email |
+   | Confirm signup | `confirm_signup.html` | Confirm Your BookSwap Account |
+   | Reset password | `reset_password.html` | Reset Your BookSwap Password |
+   | Magic link | `magic_link.html` | Your BookSwap Sign-In Link |
+   | Change email address | `change_email.html` | Confirm Your New BookSwap Email |
 
 Books are readable by signed-in users. Chats and requests are readable only by
 their participants; wishlists only by their owner. All writes use a server function
@@ -254,6 +270,11 @@ npm test               # revamp, personal, community, marketplace, backend, anal
 npm run test:analytics # also runs the real posthog-js SDK in headless Chrome
 npm run test:e2e       # browser end-to-end flows against a local Supabase stand-in
 ```
+
+`tests/e2e/auth-flow.mjs` (part of `test:e2e`) drives every email-auth branch against
+the stand-in, which delivers real confirmation and recovery links to a test mailbox:
+confirmation on and off, resend, signing in before confirming, expired and reused
+links, a failed email delivery, and password reset.
 
 `test:revamp` covers photo ordering and legacy inference, catalog parsing and
 fallback, gesture thresholds and per-account drafts. `test:e2e` builds the app,

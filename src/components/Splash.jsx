@@ -8,8 +8,8 @@ export default function Splash({ error, onRetry, onSignOut }) {
         <p role="alert" className="alert-error text-left">{error}</p>
         <p className="text-xs text-paper-600">Any listing draft you started is saved on this device and will be here when BookSwap reconnects.</p>
         <div className="flex gap-2 justify-center">
-          <button className="btn-primary" onClick={onRetry}>Try again</button>
-          {onSignOut && <button className="btn-ghost" onClick={() => onSignOut().catch(() => {})}>Sign out</button>}
+          <button className="btn-primary" onClick={onRetry}>Try Again</button>
+          {onSignOut && <button className="btn-ghost" onClick={() => onSignOut().catch(() => {})}>Sign Out</button>}
         </div>
       </> : <p className="text-paper-600 text-sm" role="status">Opening your bookshelf…</p>}
     </div>

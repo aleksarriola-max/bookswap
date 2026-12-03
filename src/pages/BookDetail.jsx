@@ -8,10 +8,10 @@ import ListingSafety from '../components/ListingSafety';
 import { priceLabel, distanceLabel } from '../components/BookCard';
 import { useStoreVersion, runAction, notifyToast } from '../lib/cloud';
 import { submitRequest } from '../lib/trackedActions';
-import { getBooks, distanceKm, getRequests, deleteBook, getUserStats, addStickyNote, communityAction, canSeeBook, GENRES, getDecisions, decideBook, clearDecision } from '../store';
+import { getBooks, distanceKm, getRequests, deleteBook, getUserStats, addStickyNote, communityAction, canSeeBook, GENRES, getDecisions, decideBook, clearDecision, conditionLabel } from '../store';
 
 const JourneyMap = lazy(() => import('../components/JourneyMap'));
-const CHECK_LABELS = { writing: 'Writing or highlights', coverWear: 'Cover wear', spineWear: 'Creased spine', looseBinding: 'Loose binding', waterDamage: 'Water damage', missingPages: 'Missing pages', odor: 'Strong or musty odor' };
+const CHECK_LABELS = { writing: 'Writing or Highlights', coverWear: 'Cover Wear', spineWear: 'Creased Spine', looseBinding: 'Loose Binding', waterDamage: 'Water Damage', missingPages: 'Missing Pages', odor: 'Strong or Musty Odor' };
 const SOURCE_LABELS = { openlibrary: 'Open Library', googlebooks: 'Google Books' };
 
 export default function BookDetail({ user }) {
@@ -34,11 +34,11 @@ export default function BookDetail({ user }) {
     const snap = decision?.snapshot;
     return <div className="flex-1 overflow-y-auto"><div className="max-w-lg mx-auto px-5 py-10 text-center space-y-4">
       {snap?.cover && <CoverImage src={snap.cover} title={snap.title} author={snap.author} className="w-28 h-40 mx-auto rounded-lg shadow-book grayscale opacity-70" />}
-      <h1 className="display text-2xl font-semibold text-ink-900">{snap ? `“${snap.title}” is no longer available` : 'This listing isn’t available'}</h1>
+      <h1 className="display text-2xl font-semibold text-ink-900">{snap ? `“${snap.title}” Is No Longer Available` : 'This Listing Isn’t Available'}</h1>
       <p className="text-ink-600">{snap ? 'The owner removed it, it was handed off, or it is no longer visible to you.' : 'It may have been removed, handed off, or shared only with a group you are not in.'}</p>
       <div className="flex flex-col sm:flex-row gap-2 justify-center">
-        {decision && <button className="btn-secondary" onClick={async () => { if (await runAction(() => clearDecision(id))) navigate('/shelves?tab=saved'); }}>Remove from saved</button>}
-        <Link to="/" className="btn-primary">Keep discovering</Link>
+        {decision && <button className="btn-secondary" onClick={async () => { if (await runAction(() => clearDecision(id))) navigate('/shelves?tab=saved'); }}>Remove from Saved</button>}
+        <Link to="/" className="btn-primary">Keep Discovering</Link>
       </div>
     </div></div>;
   }
@@ -73,13 +73,13 @@ export default function BookDetail({ user }) {
   };
 
   let cta;
-  if (isOwner) cta = <div className="flex gap-2"><Link to="/shelves?tab=listings" className="btn-secondary flex-1"><BookOpen className="w-4 h-4" />Manage listings</Link><button className="btn-ghost text-red-700" onClick={remove}><Trash2 className="w-4 h-4" />Remove</button></div>;
-  else if (requested) cta = <Link to={myRequest ? `/messages/${myRequest.id}` : '/messages'} className="btn-secondary w-full"><CheckCircle2 className="w-4 h-4 text-forest-700" />Request sent · open conversation</Link>;
+  if (isOwner) cta = <div className="flex gap-2"><Link to="/shelves?tab=listings" className="btn-secondary flex-1"><BookOpen className="w-4 h-4" />Manage Listings</Link><button className="btn-ghost text-red-700" onClick={remove}><Trash2 className="w-4 h-4" />Remove</button></div>;
+  else if (requested) cta = <Link to={myRequest ? `/messages/${myRequest.id}` : '/messages'} className="btn-secondary w-full"><CheckCircle2 className="w-4 h-4 text-forest-700" />Request Sent · Open Conversation</Link>;
   else if (!available) cta = <p className="text-sm text-paper-700 text-center">This book has already been handed off.</p>;
   else cta = <div className="space-y-2.5">
-    {book.exchangeMode !== 'sale' && <label className="block"><span className="label">What book can you offer {book.ownerName}?</span><textarea className="input" rows={2} maxLength={200} placeholder="Title and author, or a short offer" value={offer} onChange={event => setOffer(event.target.value)} /></label>}
+    {book.exchangeMode !== 'sale' && <label className="block"><span className="label">What Book Can You Offer {book.ownerName}?</span><textarea className="input" rows={2} maxLength={200} placeholder="Title and author, or a short offer" value={offer} onChange={event => setOffer(event.target.value)} /></label>}
     <button onClick={request} disabled={requesting || (book.exchangeMode !== 'sale' && !offer.trim())} className="btn-primary w-full py-3">
-      <MessageCircle className="w-4 h-4" />{requesting ? 'Sending request…' : book.exchangeMode === 'sale' ? `Ask to buy · ${priceLabel(book)}` : 'Send swap request'}
+      <MessageCircle className="w-4 h-4" />{requesting ? 'Sending Request…' : book.exchangeMode === 'sale' ? `Ask to Buy · ${priceLabel(book)}` : 'Send Swap Request'}
     </button>
     <p className="hint text-center">Nothing is shared until you send. You’ll agree on a meetup in Messages.</p>
   </div>;
@@ -102,23 +102,23 @@ export default function BookDetail({ user }) {
           <header>
             <div className="flex flex-wrap gap-1.5 mb-3">
               {genre && <span className="badge bg-paper-100 text-paper-800">{genre.label}</span>}
-              {book.status === 'requested' && <span className="badge bg-clay-50 text-clay-800"><Clock className="w-3 h-3" />Requested by another reader</span>}
-              {isOwner && <span className="badge bg-forest-50 text-forest-800">Your listing</span>}
+              {book.status === 'requested' && <span className="badge bg-clay-50 text-clay-800"><Clock className="w-3 h-3" />Requested by Another Reader</span>}
+              {isOwner && <span className="badge bg-forest-50 text-forest-800">Your Listing</span>}
             </div>
             <h1 className="display text-3xl md:text-[2.6rem] leading-[1.08] font-semibold text-ink-900">{book.title}</h1>
             <p className="text-lg text-ink-600 mt-1.5">{book.author}</p>
             <div className="mt-4 flex flex-wrap items-baseline gap-x-4 gap-y-1">
               <span className="text-2xl font-semibold text-ink-900">{book.exchangeMode === 'sale' ? priceLabel(book) : 'Swap'}</span>
-              {book.condition && <span className="text-ink-700">{book.condition} condition</span>}
+              {book.condition && <span className="text-ink-700">Condition: {conditionLabel(book.condition)}</span>}
               <span className="text-paper-700 inline-flex items-center gap-1"><MapPin className="w-4 h-4" />{distanceLabel(distance)} away</span>
             </div>
-            {book.exchangeMode === 'exchange' && <p className="mt-2 text-ink-700"><span className="text-paper-700">Looking for:</span> {book.exchangeWanted || 'Open to offers'}</p>}
+            {book.exchangeMode === 'exchange' && <p className="mt-2 text-ink-700"><span className="text-paper-700">Looking for:</span> {book.exchangeWanted || 'Open to Offers'}</p>}
           </header>
 
           <div className="panel p-4 md:p-5 md:hidden">{cta}</div>
 
           {book.description && <section>
-            <h2 className="eyebrow mb-2">About the book</h2>
+            <h2 className="eyebrow mb-2">About the Book</h2>
             <p className="text-ink-800 leading-relaxed whitespace-pre-line">{book.description}</p>
             {book.descriptionSource === 'catalog' && <p className="hint mt-2">Description from {SOURCE_LABELS[book.catalogSource] || 'a public book catalog'}.</p>}
           </section>}
@@ -126,7 +126,7 @@ export default function BookDetail({ user }) {
           {(book.note || checks) && <section className="panel p-4 md:p-5 space-y-3">
             <h2 className="eyebrow">From {isOwner ? 'you' : book.ownerName}</h2>
             {book.note && <p className="text-ink-800 leading-relaxed whitespace-pre-line">“{book.note}”</p>}
-            {checks && <p className="text-sm text-ink-700"><span className="font-medium">Condition check:</span> {checks.length ? checks.join(' · ') : 'No issues reported'}</p>}
+            {checks && <p className="text-sm text-ink-700"><span className="font-medium">Condition check:</span> {checks.length ? checks.join(' · ') : 'No Issues Reported'}</p>}
           </section>}
 
           {(book.isbn || book.format || book.edition || book.bundleItems?.length > 0) && <section>
@@ -136,7 +136,7 @@ export default function BookDetail({ user }) {
               {book.format && <><dt className="text-paper-700">Format</dt><dd className="text-ink-800">{book.format}</dd></>}
               {book.isbn && <><dt className="text-paper-700">ISBN</dt><dd className="text-ink-800 tabular-nums">{book.isbn}</dd></>}
             </dl>
-            {book.bundleItems?.length > 0 && <div className="mt-3"><p className="text-sm font-medium text-ink-800">Included in this bundle</p><ul className="text-sm text-ink-700 list-disc pl-5 mt-1">{book.bundleItems.map((title, i) => <li key={i}>{title}</li>)}</ul></div>}
+            {book.bundleItems?.length > 0 && <div className="mt-3"><p className="text-sm font-medium text-ink-800">Included in This Bundle</p><ul className="text-sm text-ink-700 list-disc pl-5 mt-1">{book.bundleItems.map((title, i) => <li key={i}>{title}</li>)}</ul></div>}
           </section>}
 
           <section className="flex items-center gap-3">
@@ -149,28 +149,28 @@ export default function BookDetail({ user }) {
 
           <div className="hidden md:block panel p-5">{cta}</div>
 
-          {canRelist && <button className="btn-secondary w-full" onClick={() => runAction(() => communityAction('relistBook', { bookId: book.id, lat: user.lat, lng: user.lng }))}>List this book again</button>}
+          {canRelist && <button className="btn-secondary w-full" onClick={() => runAction(() => communityAction('relistBook', { bookId: book.id, lat: user.lat, lng: user.lng }))}>List This Book Again</button>}
 
-          {book.journey?.length > 0 && <section className="space-y-3"><h2 className="eyebrow">This copy’s journey</h2><Suspense fallback={<div className="skeleton h-48 rounded-xl" />}><JourneyMap book={book} /></Suspense><JourneyTimeline book={book} /></section>}
+          {book.journey?.length > 0 && <section className="space-y-3"><h2 className="eyebrow">This Copy’s Journey</h2><Suspense fallback={<div className="skeleton h-48 rounded-xl" />}><JourneyMap book={book} /></Suspense><JourneyTimeline book={book} /></section>}
 
           {book.stickyNotes?.length > 0 && <section className="space-y-2">
-            <h2 className="eyebrow flex items-center gap-1.5"><StickyNote className="w-4 h-4" />Notes from earlier readers</h2>
+            <h2 className="eyebrow flex items-center gap-1.5"><StickyNote className="w-4 h-4" />Notes from Earlier Readers</h2>
             {book.stickyNotes.map(note => <blockquote key={note.id} className="rounded-xl bg-[#FBF3DC] border border-[#EFDFB0] p-3.5 text-[#5B4614]"><p className="italic">“{note.text}”</p><footer className="text-xs mt-1 opacity-75">— anonymous reader</footer></blockquote>)}
           </section>}
           {book.status !== 'available' && <section>
-            {!showSticky ? <button className="btn-ghost text-sm" onClick={() => setShowSticky(true)}><StickyNote className="w-4 h-4" />Leave a note for the next reader</button>
+            {!showSticky ? <button className="btn-ghost text-sm" onClick={() => setShowSticky(true)}><StickyNote className="w-4 h-4" />Leave a Note for the Next Reader</button>
               : <form className="space-y-2" onSubmit={async event => {
                 event.preventDefault();
                 if (await runAction(async () => { await addStickyNote(book.id, { userId: user.id, userName: user.name, text: stickyText.trim() }); return true; })) { setStickyText(''); setShowSticky(false); }
               }}>
-                <label className="label" htmlFor="sticky">Anonymous note</label>
+                <label className="label" htmlFor="sticky">Anonymous Note</label>
                 <textarea id="sticky" className="input" rows={3} maxLength={200} placeholder="A thought, a favorite line…" value={stickyText} onChange={event => setStickyText(event.target.value)} />
-                <div className="flex gap-2"><button type="button" className="btn-ghost" onClick={() => setShowSticky(false)}>Cancel</button><button className="btn-primary" disabled={!stickyText.trim()}>Post note</button></div>
+                <div className="flex gap-2"><button type="button" className="btn-ghost" onClick={() => setShowSticky(false)}>Cancel</button><button className="btn-primary" disabled={!stickyText.trim()}>Post Note</button></div>
               </form>}
           </section>}
 
           {!isOwner && <details className="group">
-            <summary className="cursor-pointer list-none inline-flex items-center gap-1.5 text-sm text-paper-700 hover:text-ink-800"><ShieldAlert className="w-4 h-4" />Safety, report or block<ChevronDown className="w-4 h-4 transition group-open:rotate-180" /></summary>
+            <summary className="cursor-pointer list-none inline-flex items-center gap-1.5 text-sm text-paper-700 hover:text-ink-800"><ShieldAlert className="w-4 h-4" />Safety, Report or Block<ChevronDown className="w-4 h-4 transition group-open:rotate-180" /></summary>
             <div className="mt-3"><p className="hint mb-2">Meet in public places and inspect the book before paying. Report listings that look wrong.</p><ListingSafety book={book} /></div>
           </details>}
         </div>

@@ -6,7 +6,7 @@ import { getRequestsForUser, getMessagesForRequest, getBooks } from '../store';
 import Cover from '../components/BookCover';
 
 const STATUS = {
-  pending: ['Waiting for reply', 'bg-clay-50 text-clay-800'],
+  pending: ['Waiting for Reply', 'bg-clay-50 text-clay-800'],
   accepted: ['Accepted', 'bg-forest-50 text-forest-800'],
   declined: ['Declined', 'bg-paper-100 text-paper-700'],
   done: ['Completed', 'bg-paper-100 text-paper-700'],
@@ -41,9 +41,9 @@ export default function Inbox({ user }) {
       <p className="text-sm text-paper-700 mt-1">Agree on the price or swap, then plan a public meetup.</p>
       {!requests.length ? <div className="text-center py-16 space-y-3">
         <span className="inline-grid place-items-center w-14 h-14 rounded-full bg-paper-100 text-forest-700"><MessageCircle className="w-7 h-7" /></span>
-        <h2 className="display text-xl font-semibold text-ink-900">No conversations yet</h2>
+        <h2 className="display text-xl font-semibold text-ink-900">No Conversations Yet</h2>
         <p className="text-ink-600 max-w-sm mx-auto">When you ask for a book, or someone asks for yours, the conversation appears here.</p>
-        <Link to="/" className="btn-primary">Discover books</Link>
+        <Link to="/" className="btn-primary">Discover Books</Link>
       </div> : <>
         <div className="mt-4 flex flex-wrap gap-2 items-center">
           <div className="relative flex-1 min-w-[12rem]"><Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-paper-500" aria-hidden="true" /><input type="search" className="input pl-9 py-2" aria-label="Search conversations" placeholder="Search books or readers" value={search} onChange={event => setSearch(event.target.value)} /></div>

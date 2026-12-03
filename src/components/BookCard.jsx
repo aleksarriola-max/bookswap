@@ -1,3 +1,4 @@
+import { conditionLabel } from '../store';
 import { Link } from 'react-router-dom';
 import { Heart } from 'lucide-react';
 import Cover from './BookCover';
@@ -32,7 +33,7 @@ export default function BookCard({ book, distance, onOpen }) {
     <div className="min-w-0 flex-1 py-0.5">
       <p className="display font-semibold text-ink-900 leading-snug line-clamp-2">{book.title}</p>
       <p className="text-sm text-paper-600 truncate">{book.author}</p>
-      <p className="text-sm text-ink-700 mt-1.5"><span className="font-semibold">{book.exchangeMode === 'sale' ? priceLabel(book) : 'Book swap'}</span>{book.condition ? ` · ${book.condition}` : ''}{distance !== undefined ? ` · ${distanceLabel(distance)}` : ''}</p>
+      <p className="text-sm text-ink-700 mt-1.5"><span className="font-semibold">{book.exchangeMode === 'sale' ? priceLabel(book) : 'Book Swap'}</span>{book.condition ? ` · ${conditionLabel(book.condition)}` : ''}{distance !== undefined ? ` · ${distanceLabel(distance)}` : ''}</p>
     </div>
   </Link>;
 }

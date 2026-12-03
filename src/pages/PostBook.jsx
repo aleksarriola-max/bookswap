@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Camera, ChevronLeft, ChevronRight, Search, Loader2, Star, Trash2, X, Check, RotateCcw, ChevronDown, BookOpen, Sparkles } from 'lucide-react';
-import { GENRES, getJoinedGroups, uploadListingPhoto } from '../store';
+import { GENRES, getJoinedGroups, uploadListingPhoto, conditionLabel } from '../store';
 import { publishListing } from '../lib/trackedActions';
 import { friendlyError, notifyToast } from '../lib/cloud';
 import { useViewer } from '../lib/viewer';
@@ -18,8 +18,8 @@ const CONDITIONS = [
   ['Good', 'Read before. Light wear or a few marks.'],
   ['Worn', 'Well loved. Visible wear, still readable.'],
 ];
-const CHECKS = [['writing', 'Writing or highlighting inside'], ['coverWear', 'Visible cover wear'], ['spineWear', 'Creased spine'], ['looseBinding', 'Loose or damaged binding'], ['waterDamage', 'Water damage or staining'], ['missingPages', 'Missing pages'], ['odor', 'Strong or musty odor']];
-const STEPS = ['Book', 'Photos', 'Condition & offer'];
+const CHECKS = [['writing', 'Writing or Highlighting Inside'], ['coverWear', 'Visible Cover Wear'], ['spineWear', 'Creased Spine'], ['looseBinding', 'Loose or Damaged Binding'], ['waterDamage', 'Water Damage or Staining'], ['missingPages', 'Missing Pages'], ['odor', 'Strong or Musty Odor']];
+const STEPS = ['Book', 'Photos', 'Condition & Offer'];
 const PROVIDER_KEYS = { 'Open Library': 'openlibrary', 'Google Books': 'googlebooks' };
 const newDraftId = () => (crypto.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`);
 const blankDraft = () => ({
@@ -188,8 +188,8 @@ export default function PostBook({ user }) {
     <header className="shrink-0 px-3 md:px-8 pt-2 md:pt-6 pb-3 border-b border-paper-200/70 md:border-none">
       <div className="flex items-center gap-2">
         <button className="btn-icon" aria-label={step ? 'Previous step' : 'Leave'} onClick={() => (step ? goTo(step - 1) : navigate(-1))}><ArrowLeft className="w-5 h-5" /></button>
-        <h1 className="display text-xl md:text-3xl font-semibold text-ink-900 mr-auto">List a book</h1>
-        {hasContent(draft) && <button className="btn-ghost text-sm" onClick={startOver}><RotateCcw className="w-4 h-4" />Start over</button>}
+        <h1 className="display text-xl md:text-3xl font-semibold text-ink-900 mr-auto">List a Book</h1>
+        {hasContent(draft) && <button className="btn-ghost text-sm" onClick={startOver}><RotateCcw className="w-4 h-4" />Start Over</button>}
       </div>
       <ol className="mt-3 grid grid-cols-3 gap-2 max-w-2xl" aria-label="Steps">
         {STEPS.map((label, i) => <li key={label}>
@@ -216,7 +216,7 @@ export default function PostBook({ user }) {
       <div className="max-w-2xl flex items-center gap-3">
         <p className="hint mr-auto hidden sm:block">{hasContent(draft) ? 'Draft saved automatically.' : ' '}</p>
         {step > 0 && <button className="btn-ghost" onClick={() => goTo(step - 1)}>Back</button>}
-        <button className="btn-primary flex-1 sm:flex-none sm:min-w-[10rem]" disabled={!!processing} onClick={next}>{step < STEPS.length - 1 ? 'Continue' : 'Preview listing'}</button>
+        <button className="btn-primary flex-1 sm:flex-none sm:min-w-[10rem]" disabled={!!processing} onClick={next}>{step < STEPS.length - 1 ? 'Continue' : 'Preview Listing'}</button>
       </div>
     </footer>
 
@@ -224,14 +224,14 @@ export default function PostBook({ user }) {
       {failure && <div role="alert" className="alert-error"><p className="font-medium">Not published yet.</p><p>{failure}</p><p className="mt-1">Your draft is safe. Try again when you’re ready.</p></div>}
       {publishing && <div role="status" aria-live="polite"><div className="progress"><span style={{ width: `${Math.round(publishing.progress * 100)}%` }} /></div><p className="hint mt-1">{publishing.label}…</p></div>}
       <div className="flex gap-2"><button className="btn-ghost" disabled={!!publishing} onClick={() => setPreview(false)}>Edit</button>
-        <button className="btn-primary flex-1" disabled={!!publishing} onClick={publish}>{publishing ? <><Loader2 className="w-4 h-4 animate-spin" />Publishing…</> : failure ? 'Try again' : 'Publish listing'}</button></div>
+        <button className="btn-primary flex-1" disabled={!!publishing} onClick={publish}>{publishing ? <><Loader2 className="w-4 h-4 animate-spin" />Publishing…</> : failure ? 'Try Again' : 'Publish Listing'}</button></div>
     </div>}>
       <div className="grid sm:grid-cols-[14rem_1fr] gap-5">
         <PhotoCarousel book={previewBook} variant="detail" />
         <div className="space-y-2 min-w-0">
           <h2 className="display text-2xl font-semibold text-ink-900 leading-tight">{previewBook.title}</h2>
           <p className="text-ink-600">{previewBook.author}</p>
-          <p className="text-lg font-semibold text-ink-900">{previewBook.exchangeMode === 'sale' ? `$${Number(previewBook.askPrice).toFixed(2)}` : 'Swap'} <span className="text-base font-normal text-ink-700">· {previewBook.condition}</span></p>
+          <p className="text-lg font-semibold text-ink-900">{previewBook.exchangeMode === 'sale' ? `$${Number(previewBook.askPrice).toFixed(2)}` : 'Swap'} <span className="text-base font-normal text-ink-700">· {conditionLabel(previewBook.condition)}</span></p>
           {previewBook.exchangeMode === 'exchange' && <p className="text-sm text-ink-700">Looking for: {previewBook.exchangeWanted}</p>}
           {previewBook.description ? <p className="text-sm text-ink-700 line-clamp-6 whitespace-pre-line">{previewBook.description}</p> : <p className="hint">No description — that’s fine. Readers will see your photos and notes.</p>}
           {previewBook.note && <p className="text-sm text-ink-700 italic">“{previewBook.note}”</p>}
@@ -302,7 +302,7 @@ function BookStep({ draft, setDraft, update, errors }) {
 
   return <div className="space-y-5">
     <section className="space-y-2">
-      <h2 className="display text-xl font-semibold text-ink-900">Which book is it?</h2>
+      <h2 className="display text-xl font-semibold text-ink-900">Which Book Is It?</h2>
       <p className="text-ink-600 text-sm">Search by title, author or ISBN to fill in the details. You can edit everything.</p>
       <div className="relative">
         <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-paper-500" aria-hidden="true" />
@@ -310,7 +310,7 @@ function BookStep({ draft, setDraft, update, errors }) {
         {state === 'searching' && <Loader2 className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 animate-spin text-paper-500" aria-label="Searching" />}
       </div>
       <div id="catalog-results" aria-live="polite">
-        {state === 'error' && <p className="alert-error flex items-center gap-2">Catalog search isn’t responding. <button className="link" onClick={() => setAttempt(n => n + 1)}>Try again</button> or type the details below.</p>}
+        {state === 'error' && <p className="alert-error flex items-center gap-2">Catalog search isn’t responding. <button className="link" onClick={() => setAttempt(n => n + 1)}>Try Again</button> or type the details below.</p>}
         {state === 'done' && !results.length && <p className="hint">No matches. Check the spelling or type the details below.</p>}
         {results.length > 0 && <ul className="panel divide-y divide-paper-200 overflow-hidden" role="listbox" aria-label="Catalog matches">
           {results.map(result => <li key={result.id} role="option" aria-selected="false">
@@ -335,7 +335,7 @@ function BookStep({ draft, setDraft, update, errors }) {
         </div>
       </div>
       <Field id="genre" label="Genre" hint={draft.genre && !draft.touched.includes('genre') && draft.catalogSource ? 'Suggested from catalog subjects. Change it if it’s off.' : 'Optional — helps readers filter.'}>
-        <select id="genre" className="input" value={draft.genre} onChange={event => update({ genre: event.target.value })}><option value="">Choose a genre</option>{GENRES.map(genre => <option key={genre.id} value={genre.id}>{genre.label}</option>)}</select>
+        <select id="genre" className="input" value={draft.genre} onChange={event => update({ genre: event.target.value })}><option value="">Choose a Genre</option>{GENRES.map(genre => <option key={genre.id} value={genre.id}>{genre.label}</option>)}</select>
       </Field>
       <Field id="description" label="Description (optional)" hint={draft.descriptionSource === 'catalog' && !draft.touched.includes('description') ? `From ${draft.descriptionProvider || 'the catalog'}. Edit or clear it if you like.` : 'Leave blank if you’re not sure — you can still publish.'}>
         <textarea id="description" className="input" rows={5} maxLength={5000} value={draft.description} onChange={event => update({ description: event.target.value, descriptionSource: event.target.value.trim() ? 'seller' : '' })} />
@@ -344,8 +344,8 @@ function BookStep({ draft, setDraft, update, errors }) {
         <summary className="cursor-pointer list-none inline-flex items-center gap-1 text-sm font-medium text-forest-800">Edition and ISBN<ChevronDown className="w-4 h-4 transition group-open:rotate-180" /></summary>
         <div className="grid sm:grid-cols-2 gap-4 mt-3">
           <Field id="isbn" label="ISBN"><input id="isbn" className="input" inputMode="numeric" maxLength={17} value={draft.isbn} onChange={event => update({ isbn: event.target.value })} /></Field>
-          <Field id="format" label="Format"><select id="format" className="input" value={draft.format} onChange={event => update({ format: event.target.value })}><option value="">Not sure</option><option value="hardcover">Hardcover</option><option value="softcover">Paperback</option><option value="other">Other</option></select></Field>
-          <div className="sm:col-span-2"><Field id="edition" label="Edition notes"><input id="edition" className="input" maxLength={160} placeholder="e.g. First edition, Penguin 2015" value={draft.edition} onChange={event => update({ edition: event.target.value })} /></Field></div>
+          <Field id="format" label="Format"><select id="format" className="input" value={draft.format} onChange={event => update({ format: event.target.value })}><option value="">Not Sure</option><option value="hardcover">Hardcover</option><option value="softcover">Paperback</option><option value="other">Other</option></select></Field>
+          <div className="sm:col-span-2"><Field id="edition" label="Edition Notes"><input id="edition" className="input" maxLength={160} placeholder="e.g. First edition, Penguin 2015" value={draft.edition} onChange={event => update({ edition: event.target.value })} /></Field></div>
         </div>
       </details>
     </section>
@@ -356,7 +356,7 @@ function PhotoStep({ draft, errors, processing, onAdd, onMove, onRemove, onClear
   const input = useRef(null);
   return <div className="space-y-5">
     <div>
-      <h2 className="display text-xl font-semibold text-ink-900">Photos of your copy</h2>
+      <h2 className="display text-xl font-semibold text-ink-900">Photos of Your Copy</h2>
       <p className="text-ink-600 text-sm mt-1">Show the cover, the spine and any marks. Up to {MAX_PHOTOS}. The first photo leads your listing.</p>
     </div>
     <ul className="grid grid-cols-2 sm:grid-cols-3 gap-3" aria-label="Your photos">
@@ -373,7 +373,7 @@ function PhotoStep({ draft, errors, processing, onAdd, onMove, onRemove, onClear
       </li>)}
       {draft.photos.length < MAX_PHOTOS && <li>
         <button type="button" data-error={!!errors.photos} onClick={() => input.current?.click()} disabled={!!processing} className="w-full aspect-[3/4] rounded-xl border-2 border-dashed border-paper-300 hover:border-forest-600 hover:bg-forest-50/40 text-paper-700 flex flex-col items-center justify-center gap-2 transition">
-          {processing ? <><Loader2 className="w-6 h-6 animate-spin" /><span className="text-sm">Preparing {Math.min(processing.done + 1, processing.total)} of {processing.total}…</span></> : <><Camera className="w-7 h-7" /><span className="text-sm font-medium">Add photos</span><span className="text-xs">{MAX_PHOTOS - draft.photos.length} left</span></>}
+          {processing ? <><Loader2 className="w-6 h-6 animate-spin" /><span className="text-sm">Preparing {Math.min(processing.done + 1, processing.total)} of {processing.total}…</span></> : <><Camera className="w-7 h-7" /><span className="text-sm font-medium">Add Photos</span><span className="text-xs">{MAX_PHOTOS - draft.photos.length} left</span></>}
         </button>
         <input ref={input} type="file" accept="image/*" multiple className="sr-only" tabIndex={-1} aria-hidden="true" onChange={event => { onAdd(event.target.files); event.target.value = ''; }} />
       </li>}
@@ -396,41 +396,41 @@ function OfferStep({ draft, update, errors, priceGuide, groups }) {
       <div className="grid sm:grid-cols-3 gap-2 mt-3" role="radiogroup" aria-label="Condition">
         {CONDITIONS.map(([value, help]) => <button key={value} type="button" role="radio" aria-checked={draft.condition === value} data-error={!!errors.condition && value === 'Like new'} onClick={() => update({ condition: value })}
           className={`text-left rounded-xl border p-3.5 transition ${draft.condition === value ? 'border-forest-700 bg-forest-50 ring-1 ring-forest-700' : 'border-paper-200 bg-white hover:border-paper-300'}`}>
-          <span className="font-medium text-ink-900">{value}</span><span className="block text-sm text-paper-700 mt-0.5">{help}</span>
+          <span className="font-medium text-ink-900">{conditionLabel(value)}</span><span className="block text-sm text-paper-700 mt-0.5">{help}</span>
         </button>)}
       </div>
       {errors.condition && <p className="text-sm text-red-700 mt-1">{errors.condition}</p>}
       <details className="group mt-3">
-        <summary className="cursor-pointer list-none inline-flex items-center gap-1 text-sm font-medium text-forest-800">Condition checklist (optional)<ChevronDown className="w-4 h-4 transition group-open:rotate-180" /></summary>
+        <summary className="cursor-pointer list-none inline-flex items-center gap-1 text-sm font-medium text-forest-800">Condition Checklist (Optional)<ChevronDown className="w-4 h-4 transition group-open:rotate-180" /></summary>
         <div className="mt-2 grid sm:grid-cols-2 gap-1.5">{CHECKS.map(([key, label]) => <label key={key} className="flex items-center gap-2 text-sm text-ink-700"><input type="checkbox" className="accent-forest-700 w-4 h-4" checked={!!draft.conditionChecks[key]} onChange={event => update({ conditionChecks: { ...draft.conditionChecks, [key]: event.target.checked } })} />{label}</label>)}</div>
         {anyChecked && <p className="hint mt-2">Your answers suggest <strong>{suggested}</strong>. You choose what readers see.</p>}
       </details>
     </fieldset>
 
     <fieldset>
-      <legend className="display text-xl font-semibold text-ink-900">Sell or swap?</legend>
+      <legend className="display text-xl font-semibold text-ink-900">Sell or Swap?</legend>
       <div className="grid grid-cols-2 gap-2 mt-3" role="radiogroup" aria-label="Offer type">
-        {[['sale', 'Sell', 'Set a price'], ['exchange', 'Swap', 'Trade for another book']].map(([value, label, help]) => <button key={value} type="button" role="radio" aria-checked={draft.exchangeMode === value} data-error={!!errors.exchangeMode && value === 'sale'} onClick={() => update({ exchangeMode: value })}
+        {[['sale', 'Sell', 'Set a Price'], ['exchange', 'Swap', 'Trade for Another Book']].map(([value, label, help]) => <button key={value} type="button" role="radio" aria-checked={draft.exchangeMode === value} data-error={!!errors.exchangeMode && value === 'sale'} onClick={() => update({ exchangeMode: value })}
           className={`text-left rounded-xl border p-3.5 transition ${draft.exchangeMode === value ? 'border-forest-700 bg-forest-50 ring-1 ring-forest-700' : 'border-paper-200 bg-white hover:border-paper-300'}`}>
           <span className="font-medium text-ink-900">{label}</span><span className="block text-sm text-paper-700">{help}</span>
         </button>)}
       </div>
       {errors.exchangeMode && <p className="text-sm text-red-700 mt-1">{errors.exchangeMode}</p>}
       {draft.exchangeMode === 'sale' && <div className="mt-4 space-y-3">
-        <Field id="price" label="Asking price (USD)" error={errors.askPrice} hint="You’ll arrange payment and the meetup in Messages.">
+        <Field id="price" label="Asking Price (USD)" error={errors.askPrice} hint="You’ll arrange payment and the meetup in Messages.">
           <div className="relative max-w-[12rem]"><span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-paper-600">$</span><input id="price" data-error={!!errors.askPrice} aria-invalid={!!errors.askPrice} className="input pl-7" type="number" min="0.01" step="0.01" inputMode="decimal" value={draft.askPrice} onChange={event => update({ askPrice: event.target.value })} /></div>
         </Field>
         {priceGuide?.status === 'sample' && <p className="alert-info text-sm">Research guide for this edition: <strong>${priceGuide.low.toFixed(2)}–${priceGuide.high.toFixed(2)}</strong>, the middle half of {priceGuide.sellerCount} active {priceGuide.formatLabel} offers in {draft.condition} condition (asking prices, {priceGuide.retrievedAt}). <a className="link" href={priceGuide.sourceUrl} target="_blank" rel="noreferrer">Source</a></p>}
       </div>}
-      {draft.exchangeMode === 'exchange' && <div className="mt-4"><Field id="wanted" label="What would you like in return?" error={errors.exchangeWanted}><textarea id="wanted" data-error={!!errors.exchangeWanted} className="input" rows={2} maxLength={200} placeholder="A mystery novel, or open to offers" value={draft.exchangeWanted} onChange={event => update({ exchangeWanted: event.target.value })} /></Field></div>}
+      {draft.exchangeMode === 'exchange' && <div className="mt-4"><Field id="wanted" label="What Would You Like in Return?" error={errors.exchangeWanted}><textarea id="wanted" data-error={!!errors.exchangeWanted} className="input" rows={2} maxLength={200} placeholder="A mystery novel, or open to offers" value={draft.exchangeWanted} onChange={event => update({ exchangeWanted: event.target.value })} /></Field></div>}
     </fieldset>
 
     <details className="group panel p-4" open={Boolean(errors.bundle) || undefined}>
-      <summary className="cursor-pointer list-none flex items-center gap-1 font-medium text-ink-900">More options<span className="hint ml-2 font-normal">notes, bundle, group</span><ChevronDown className="w-4 h-4 ml-auto transition group-open:rotate-180" /></summary>
+      <summary className="cursor-pointer list-none flex items-center gap-1 font-medium text-ink-900">More Options<span className="hint ml-2 font-normal">notes, bundle, group</span><ChevronDown className="w-4 h-4 ml-auto transition group-open:rotate-180" /></summary>
       <div className="space-y-4 mt-4">
-        <Field id="note" label="Note to readers" hint={`${draft.note.length}/200 · anything the photos don’t show`}><textarea id="note" className="input" rows={2} maxLength={200} value={draft.note} onChange={event => update({ note: event.target.value })} /></Field>
-        <Field id="bundle" label="Bundle (one title per line)" error={errors.bundle} hint="Only if you’re offering several books together."><textarea id="bundle" className="input" rows={3} value={draft.bundle} onChange={event => update({ bundle: event.target.value })} /></Field>
-        {groups.length > 0 && <Field id="group" label="Share with"><select id="group" className="input" value={draft.groupId} onChange={event => update({ groupId: event.target.value })}><option value="">Everyone nearby</option>{groups.map(group => <option key={group.id} value={group.id}>{group.name}</option>)}</select></Field>}
+        <Field id="note" label="Note to Readers" hint={`${draft.note.length}/200 · anything the photos don’t show`}><textarea id="note" className="input" rows={2} maxLength={200} value={draft.note} onChange={event => update({ note: event.target.value })} /></Field>
+        <Field id="bundle" label="Bundle (One Title per Line)" error={errors.bundle} hint="Only if you’re offering several books together."><textarea id="bundle" className="input" rows={3} value={draft.bundle} onChange={event => update({ bundle: event.target.value })} /></Field>
+        {groups.length > 0 && <Field id="group" label="Share With"><select id="group" className="input" value={draft.groupId} onChange={event => update({ groupId: event.target.value })}><option value="">Everyone Nearby</option>{groups.map(group => <option key={group.id} value={group.id}>{group.name}</option>)}</select></Field>}
       </div>
     </details>
   </div>;
@@ -439,12 +439,12 @@ function OfferStep({ draft, update, errors, priceGuide, groups }) {
 function Published({ book, onAnother }) {
   return <div className="flex-1 overflow-y-auto"><div className="max-w-md mx-auto px-5 py-12 text-center space-y-5">
     <span className="inline-grid place-items-center w-16 h-16 rounded-full bg-forest-100 text-forest-800"><Check className="w-8 h-8" /></span>
-    <h1 className="display text-3xl font-semibold text-ink-900">Your book is listed</h1>
+    <h1 className="display text-3xl font-semibold text-ink-900">Your Book Is Listed</h1>
     <p className="text-ink-600">{`“${book.title}” is now visible to signed-in readers nearby. Requests from other readers appear in Messages.`}</p>
     <div className="flex flex-col gap-2">
-      <Link className="btn-primary" to={`/book/${book.id}`}><BookOpen className="w-4 h-4" />View listing</Link>
-      <button className="btn-secondary" onClick={onAnother}>List another book</button>
-      <Link className="btn-ghost" to="/shelves?tab=listings">Go to my shelves</Link>
+      <Link className="btn-primary" to={`/book/${book.id}`}><BookOpen className="w-4 h-4" />View Listing</Link>
+      <button className="btn-secondary" onClick={onAnother}>List Another Book</button>
+      <Link className="btn-ghost" to="/shelves?tab=listings">Go to My Shelves</Link>
     </div>
   </div></div>;
 }

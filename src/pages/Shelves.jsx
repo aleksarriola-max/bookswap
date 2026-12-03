@@ -8,9 +8,9 @@ import { useStoreVersion, runAction, notifyToast } from '../lib/cloud';
 import { matchWish } from '../lib/community';
 import { getBooks, canSeeBook, deleteBook, getRequests, getDecisions, clearDecision, clearPassed, getMyWishes, addWish, removeWish, getNearbyBooks, getReadingEntries, saveReadingEntry, removeReadingEntry, GENRES } from '../store';
 
-const TABS = [['listings', 'My listings'], ['saved', 'Saved'], ['wishlist', 'Wishlist'], ['reading', 'Reading']];
-const READING = { want: 'Want to read', reading: 'Reading', finished: 'Finished' };
-const SORTS = [['recent', 'Recently added'], ['title', 'Title A–Z'], ['author', 'Author A–Z']];
+const TABS = [['listings', 'My Listings'], ['saved', 'Saved'], ['wishlist', 'Wishlist'], ['reading', 'Reading']];
+const READING = { want: 'Want to Read', reading: 'Reading', finished: 'Finished' };
+const SORTS = [['recent', 'Recently Added'], ['title', 'Title A–Z'], ['author', 'Author A–Z']];
 const VIEW_KEY = 'ctrl-us-shelf-view';
 
 export default function Shelves({ user }) {
@@ -38,10 +38,10 @@ export default function Shelves({ user }) {
       const pending = requests.filter(request => request.bookId === book.id && request.status === 'pending').length;
       const state = book.status === 'gone' ? 'completed' : 'active';
       return { key: book.id, title: book.title, author: book.author, src: listingImages(book).lead?.src, added: book.createdAt, state,
-        badge: book.status === 'gone' ? ['Handed off', 'muted'] : pending ? [`${pending} request${pending === 1 ? '' : 's'}`, 'accent'] : ['Available', 'ok'],
+        badge: book.status === 'gone' ? ['Handed Off', 'muted'] : pending ? [`${pending} Request${pending === 1 ? '' : 's'}`, 'accent'] : ['Available', 'ok'],
         open: () => navigate(`/book/${book.id}`),
-        actions: [['View listing', Eye, () => navigate(`/book/${book.id}`)], ...(pending ? [['Open requests', BookOpen, () => navigate('/messages')]] : []),
-          ['Remove listing', Trash2, async () => { if (window.confirm(`Remove “${book.title}”? This can’t be undone.`) && await runAction(async () => { await deleteBook(book.id); return true; })) notifyToast({ message: 'Listing removed.' }); }, 'danger']] };
+        actions: [['View Listing', Eye, () => navigate(`/book/${book.id}`)], ...(pending ? [['Open Requests', BookOpen, () => navigate('/messages')]] : []),
+          ['Remove Listing', Trash2, async () => { if (window.confirm(`Remove “${book.title}”? This can’t be undone.`) && await runAction(async () => { await deleteBook(book.id); return true; })) notifyToast({ message: 'Listing removed.' }); }, 'danger']] };
     });
     if (tab === 'saved') return getDecisions().map(decision => {
       const book = books.find(item => item.id === decision.bookId);
@@ -49,26 +49,26 @@ export default function Shelves({ user }) {
       const snap = decision.snapshot || {};
       const remove = async () => { if (await runAction(() => clearDecision(decision.bookId))) notifyToast({ message: decision.decision === 'saved' ? 'Removed from saved.' : 'Back in your discovery deck.' }); };
       return { key: decision.bookId, decision: decision.decision, title: book?.title || snap.title || 'Unknown book', author: book?.author || snap.author || '', src: book ? listingImages(book).lead?.src : snap.cover, added: decision.decidedAt,
-        state: live ? 'available' : 'unavailable', badge: !live ? ['No longer available', 'muted'] : book.status === 'requested' ? ['Requested by others', 'accent'] : null,
+        state: live ? 'available' : 'unavailable', badge: !live ? ['No Longer Available', 'muted'] : book.status === 'requested' ? ['Requested by Others', 'accent'] : null,
         dim: !live, open: () => navigate(`/book/${decision.bookId}`),
-        actions: decision.decision === 'saved' ? [['View listing', Eye, () => navigate(`/book/${decision.bookId}`)], ['Remove from saved', Heart, remove, 'danger']] : [['Return to deck', Undo2, remove]] };
+        actions: decision.decision === 'saved' ? [['View Listing', Eye, () => navigate(`/book/${decision.bookId}`)], ['Remove from Saved', Heart, remove, 'danger']] : [['Return to Deck', Undo2, remove]] };
     });
     if (tab === 'wishlist') return getMyWishes(user.id).map(wish => {
       const matches = nearby.filter(book => matchWish(wish, book));
       return { key: wish.id, title: wish.title, author: wish.author, src: null, added: wish.createdAt, state: matches.length ? 'matched' : 'waiting',
-        badge: matches.length ? [`${matches.length} nearby`, 'accent'] : null, matches,
+        badge: matches.length ? [`${matches.length} Nearby`, 'accent'] : null, matches,
         open: matches.length === 1 ? () => navigate(`/book/${matches[0].id}`) : () => setMenu({ key: wish.id }),
         actions: [...matches.map(book => [`See “${book.title}” · ${book.ownerName}`, Sparkles, () => navigate(`/book/${book.id}`)]),
-          ['Remove from wishlist', Trash2, () => runAction(() => removeWish(wish.id)), 'danger']] };
+          ['Remove from Wishlist', Trash2, () => runAction(() => removeWish(wish.id)), 'danger']] };
     });
     return getReadingEntries().map(entry => ({ key: entry.id, title: entry.title, author: entry.author, src: entry.cover || null, added: entry.updatedAt, state: entry.status,
       badge: [READING[entry.status], entry.status === 'reading' ? 'accent' : entry.status === 'finished' ? 'ok' : 'muted'], progress: entry.total ? entry.pages / entry.total : null, entry,
       open: () => setReadingForm(entry),
-      actions: [['Edit progress', Pencil, () => setReadingForm(entry)], ['Remove from shelf', Trash2, () => { if (window.confirm(`Remove “${entry.title}” from your reading shelf?`)) runAction(() => removeReadingEntry(entry.id)); }, 'danger']] }));
+      actions: [['Edit Progress', Pencil, () => setReadingForm(entry)], ['Remove from Shelf', Trash2, () => { if (window.confirm(`Remove “${entry.title}” from your reading shelf?`)) runAction(() => removeReadingEntry(entry.id)); }, 'danger']] }));
   }, [tab, books, requests, nearby, user.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const passed = tab === 'saved' ? items.filter(item => item.decision === 'passed') : [];
-  const filters = { listings: [['all', 'All'], ['active', 'Active'], ['completed', 'Handed off']], saved: [['all', 'All'], ['available', 'Available'], ['unavailable', 'Unavailable']], wishlist: [['all', 'All'], ['matched', 'Nearby matches']], reading: [['all', 'All'], ...Object.entries(READING)] }[tab];
+  const filters = { listings: [['all', 'All'], ['active', 'Active'], ['completed', 'Handed Off']], saved: [['all', 'All'], ['available', 'Available'], ['unavailable', 'Unavailable']], wishlist: [['all', 'All'], ['matched', 'Nearby Matches']], reading: [['all', 'All'], ...Object.entries(READING)] }[tab];
   const q = query.trim().toLowerCase();
   const shown = items.filter(item => (tab !== 'saved' || item.decision === 'saved')
     && (filter === 'all' || item.state === filter)
@@ -79,7 +79,7 @@ export default function Shelves({ user }) {
 
   return <div className="flex-1 min-h-0 overflow-y-auto">
     <div className="px-4 md:px-8 pt-3 md:pt-6 pb-10 max-w-6xl">
-      <h1 className="display text-2xl md:text-3xl font-semibold text-ink-900">Your shelves</h1>
+      <h1 className="display text-2xl md:text-3xl font-semibold text-ink-900">Your Shelves</h1>
 
       <div role="tablist" aria-label="Shelves" className="mt-4 flex gap-1 overflow-x-auto scrollbar-hide border-b border-paper-200 -mx-4 px-4 md:mx-0 md:px-0">
         {TABS.map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`shrink-0 px-3.5 py-2.5 text-sm font-medium border-b-2 -mb-px transition ${tab === id ? 'border-forest-700 text-ink-900' : 'border-transparent text-paper-700 hover:text-ink-800'}`}>{label}</button>)}
@@ -89,25 +89,25 @@ export default function Shelves({ user }) {
         <div className="relative flex-1 min-w-[12rem] max-w-sm"><Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-paper-500" aria-hidden="true" /><input type="search" className="input pl-9 py-2" placeholder="Search this shelf" aria-label="Search this shelf" value={query} onChange={event => setQuery(event.target.value)} /></div>
         <select className="input w-auto py-2" aria-label="Sort" value={sort} onChange={event => setSort(event.target.value)}>{SORTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
         <div className="segmented" role="group" aria-label="Layout">
-          <button aria-pressed={view === 'shelf'} onClick={() => setView('shelf')}><Library className="w-4 h-4" /><span className="sr-only">Shelf view</span></button>
-          <button aria-pressed={view === 'list'} onClick={() => setView('list')}><ListIcon className="w-4 h-4" /><span className="sr-only">List view</span></button>
+          <button aria-pressed={view === 'shelf'} onClick={() => setView('shelf')}><Library className="w-4 h-4" /><span className="sr-only">Shelf View</span></button>
+          <button aria-pressed={view === 'list'} onClick={() => setView('list')}><ListIcon className="w-4 h-4" /><span className="sr-only">List View</span></button>
         </div>
-        {tab === 'listings' && <Link to="/post" className="btn-primary py-2 text-sm"><Plus className="w-4 h-4" />List a book</Link>}
-        {tab === 'wishlist' && <button className="btn-primary py-2 text-sm" onClick={() => setWishForm(true)}><Plus className="w-4 h-4" />Add title</button>}
-        {tab === 'reading' && <button className="btn-primary py-2 text-sm" onClick={() => setReadingForm({})}><Plus className="w-4 h-4" />Add book</button>}
+        {tab === 'listings' && <Link to="/post" className="btn-primary py-2 text-sm"><Plus className="w-4 h-4" />List a Book</Link>}
+        {tab === 'wishlist' && <button className="btn-primary py-2 text-sm" onClick={() => setWishForm(true)}><Plus className="w-4 h-4" />Add Title</button>}
+        {tab === 'reading' && <button className="btn-primary py-2 text-sm" onClick={() => setReadingForm({})}><Plus className="w-4 h-4" />Add Book</button>}
       </div>
       {total > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{filters.map(([value, label]) => <button key={value} className="chip text-sm" aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>)}</div>}
 
       <div className="mt-6">
         {!total ? <EmptyShelf tab={tab} onAddWish={() => setWishForm(true)} onAddReading={() => setReadingForm({})} />
-          : !shown.length ? <p className="text-ink-600 py-10 text-center">Nothing on this shelf matches. <button className="link" onClick={() => { setFilter('all'); setQuery(''); }}>Clear search and filters</button></p>
+          : !shown.length ? <p className="text-ink-600 py-10 text-center">Nothing on this shelf matches. <button className="link" onClick={() => { setFilter('all'); setQuery(''); }}>Clear Search and Filters</button></p>
             : view === 'shelf' ? <ShelfView items={shown} onMenu={item => setMenu({ key: item.key })} /> : <ListView items={shown} onMenu={item => setMenu({ key: item.key })} />}
       </div>
 
       {tab === 'saved' && passed.length > 0 && <details className="mt-10 group">
-        <summary className="cursor-pointer list-none flex items-center gap-2 text-ink-800 font-medium">Passed books · {passed.length}<span className="hint font-normal">tap to review</span></summary>
+        <summary className="cursor-pointer list-none flex items-center gap-2 text-ink-800 font-medium">Passed Books · {passed.length}<span className="hint font-normal">tap to review</span></summary>
         <div className="mt-3 space-y-3">
-          <button className="btn-secondary text-sm" onClick={async () => { if (await runAction(clearPassed)) notifyToast({ message: 'All passed books are back in your deck.' }); }}><Undo2 className="w-4 h-4" />Return all to deck</button>
+          <button className="btn-secondary text-sm" onClick={async () => { if (await runAction(clearPassed)) notifyToast({ message: 'All passed books are back in your deck.' }); }}><Undo2 className="w-4 h-4" />Return All to Deck</button>
           <ListView items={passed} onMenu={item => setMenu({ key: item.key })} />
         </div>
       </details>}
@@ -170,10 +170,10 @@ function ListView({ items, onMenu }) {
 
 function EmptyShelf({ tab, onAddWish, onAddReading }) {
   const copy = {
-    listings: ['No listings yet', 'List a book you’re ready to pass on. It takes about a minute.', <Link key="a" to="/post" className="btn-primary"><Plus className="w-4 h-4" />List a book</Link>],
-    saved: ['Nothing saved yet', 'Swipe right on a book in Discover, or tap Save on a listing, and it lands here.', <Link key="a" to="/" className="btn-primary"><Heart className="w-4 h-4" />Start discovering</Link>],
-    wishlist: ['Your wishlist is empty', 'Add titles you’re hunting for — even ones nobody has listed yet. We’ll show matches nearby.', <button key="a" className="btn-primary" onClick={onAddWish}><Plus className="w-4 h-4" />Add a title</button>],
-    reading: ['Track what you read', 'Add the book on your nightstand. Any book counts, listed here or not.', <button key="a" className="btn-primary" onClick={onAddReading}><Plus className="w-4 h-4" />Add a book</button>],
+    listings: ['No Listings Yet', 'List a book you’re ready to pass on. It takes about a minute.', <Link key="a" to="/post" className="btn-primary"><Plus className="w-4 h-4" />List a Book</Link>],
+    saved: ['Nothing Saved Yet', 'Swipe right on a book in Discover, or tap Save on a listing, and it lands here.', <Link key="a" to="/" className="btn-primary"><Heart className="w-4 h-4" />Start Discovering</Link>],
+    wishlist: ['Your Wishlist Is Empty', 'Add titles you’re hunting for — even ones nobody has listed yet. We’ll show matches nearby.', <button key="a" className="btn-primary" onClick={onAddWish}><Plus className="w-4 h-4" />Add a Title</button>],
+    reading: ['Track What You Read', 'Add the book on your nightstand. Any book counts, listed here or not.', <button key="a" className="btn-primary" onClick={onAddReading}><Plus className="w-4 h-4" />Add a Book</button>],
   }[tab];
   return <div className="shelf-wall rounded-2xl text-center px-6 py-14 space-y-3">
     <h2 className="display text-xl font-semibold text-ink-900">{copy[0]}</h2>
@@ -194,12 +194,12 @@ function WishForm({ user, onClose }) {
     setBusy(false);
     if (ok) { notifyToast({ message: `Added “${title.trim()}” to your wishlist.` }); onClose(); }
   };
-  return <Sheet title="Add to wishlist" onClose={onClose}>
+  return <Sheet title="Add to Wishlist" onClose={onClose}>
     <form className="space-y-4" onSubmit={submit}>
       <label className="block"><span className="label">Title</span><input className="input" required maxLength={160} value={title} onChange={event => setTitle(event.target.value)} /></label>
       <label className="block"><span className="label">Author (optional)</span><input className="input" maxLength={100} value={author} onChange={event => setAuthor(event.target.value)} /></label>
       <p className="hint">We’ll highlight nearby listings with this title in Discover and here.</p>
-      <div className="flex gap-2"><button type="button" className="btn-ghost" onClick={onClose}>Cancel</button><button className="btn-primary flex-1" disabled={busy || !title.trim()}>{busy ? 'Saving…' : 'Add to wishlist'}</button></div>
+      <div className="flex gap-2"><button type="button" className="btn-ghost" onClick={onClose}>Cancel</button><button className="btn-primary flex-1" disabled={busy || !title.trim()}>{busy ? 'Saving…' : 'Add to Wishlist'}</button></div>
     </form>
   </Sheet>;
 }
@@ -217,17 +217,17 @@ function ReadingForm({ entry, onClose }) {
     catch (failure) { setError(failure.message || 'Couldn’t save. Try again.'); }
     finally { setBusy(false); }
   };
-  return <Sheet title={entry.id ? 'Update progress' : 'Add to reading shelf'} onClose={onClose}>
+  return <Sheet title={entry.id ? 'Update Progress' : 'Add to Reading Shelf'} onClose={onClose}>
     <form className="space-y-4" onSubmit={submit}>
       <label className="block"><span className="label">Title</span><input className="input" required maxLength={160} value={form.title} onChange={event => change('title', event.target.value)} /></label>
       <label className="block"><span className="label">Author</span><input className="input" maxLength={100} value={form.author} onChange={event => change('author', event.target.value)} /></label>
       <fieldset><legend className="label">Status</legend><div className="flex flex-wrap gap-2">{Object.entries(READING).map(([value, label]) => <button type="button" key={value} className="chip" aria-pressed={form.status === value} onClick={() => change('status', value)}>{label}</button>)}</div></fieldset>
       <div className="grid grid-cols-2 gap-3">
-        <label className="block"><span className="label">Pages read</span><input className="input" type="number" min="0" max="100000" value={form.pages} onChange={event => change('pages', event.target.value)} /></label>
-        <label className="block"><span className="label">Total pages</span><input className="input" type="number" min="0" max="100000" value={form.total} onChange={event => change('total', event.target.value)} /></label>
+        <label className="block"><span className="label">Pages Read</span><input className="input" type="number" min="0" max="100000" value={form.pages} onChange={event => change('pages', event.target.value)} /></label>
+        <label className="block"><span className="label">Total Pages</span><input className="input" type="number" min="0" max="100000" value={form.total} onChange={event => change('total', event.target.value)} /></label>
       </div>
       <label className="block"><span className="label">Genre</span><select className="input" value={form.genre} onChange={event => change('genre', event.target.value)}>{GENRES.map(genre => <option key={genre.id} value={genre.id}>{genre.label}</option>)}</select></label>
-      <label className="block"><span className="label">Private note</span><textarea className="input" rows={3} maxLength={500} value={form.note} onChange={event => change('note', event.target.value)} /></label>
+      <label className="block"><span className="label">Private Note</span><textarea className="input" rows={3} maxLength={500} value={form.note} onChange={event => change('note', event.target.value)} /></label>
       {error && <p role="alert" className="alert-error">{error}</p>}
       <div className="flex gap-2"><button type="button" className="btn-ghost" onClick={onClose}><X className="w-4 h-4" />Cancel</button><button className="btn-primary flex-1" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button></div>
     </form>

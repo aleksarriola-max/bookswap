@@ -77,22 +77,22 @@ async function register(page, person) {
   await type(page, 'input[autocomplete="nickname"]', person.name);
   await type(page, 'input[type="email"]', person.email);
   await type(page, 'input[type="password"]', person.password);
-  await click(page, 'Create account');
-  await waitText(page, 'Check your email');
+  await click(page, 'Create Account');
+  await waitText(page, 'Check Your Email');
   await confirm(person.email);
-  await click(page, 'Back to sign in');
+  await click(page, 'Back to Sign In');
   await login(page, person);
 }
 async function login(page, person) {
   await type(page, 'input[type="email"]', person.email);
   await type(page, 'input[type="password"]', person.password);
-  await click(page, 'Sign in', 'form button.btn-primary');
+  await click(page, 'Sign In', 'form button.btn-primary');
 }
 async function setup(page) {
   await page.waitForFunction(() => location.pathname === '/setup');
-  await click(page, 'Use my current location');
+  await click(page, 'Use My Current Location');
   await waitText(page, 'Beacon Hill');
-  await click(page, 'Save and continue');
+  await click(page, 'Save and Continue');
   await home(page);
 }
 const A = { name: 'Ada', email: 'ada@example.test', password: 'correct-horse-1' };
@@ -120,9 +120,9 @@ try {
     await click(a, 'Good', '[role="radio"]');
     await click(a, 'Sell', '[role="radio"]');
     await type(a, '#price', '6');
-    await click(a, 'Preview listing');
-    await click(a, 'Publish listing');
-    await waitText(a, 'Your book is listed');
+    await click(a, 'Preview Listing');
+    await click(a, 'Publish Listing');
+    await waitText(a, 'Your Book Is Listed');
     const [row] = await emu.sql("select owner_id, data from public.books where data->>'title' = 'Legacy Server Book'");
     assert.ok(row.data.imageDataUrl.includes(`/book-covers/${row.owner_id}/`), 'lead seller photo stored');
     assert.equal(row.data.photoUrls.length, 1, 'second seller photo stored');
@@ -132,17 +132,17 @@ try {
     await setup(b);
     await b.waitForSelector('article[aria-roledescription="book card"]');
     assert.ok((await b.$eval('article[aria-roledescription="book card"]', el => el.getAttribute('aria-label'))).startsWith('Legacy Server Book'));
-    await waitText(b, '1/2 · Seller photo');
+    await waitText(b, '1/2 · Seller Photo');
     await click(b, 'Save');
     await waitText(b, 'latest database update');
     await b.goto(`${APP}/shelves?tab=wishlist`);
-    await click(b, 'Add title');
+    await click(b, 'Add Title');
     await type(b, 'form input[required]', 'Dune');
-    await click(b, 'Add to wishlist', 'form button');
+    await click(b, 'Add to Wishlist', 'form button');
     await waitText(b, 'Added “Dune” to your wishlist.');
     const book = (await emu.sql("select id from public.books where data->>'title' = 'Legacy Server Book'"))[0].id;
     await b.goto(`${APP}/book/${book}`);
-    await click(b, 'Ask to buy');
+    await click(b, 'Ask to Buy');
     await b.waitForFunction(() => location.pathname.startsWith('/messages/'));
   });
   await step('Without 005: the profile is restored on a second device without setup', async () => {

@@ -140,18 +140,18 @@ async function signUp(page, { name, email, password }) {
   if (name) await type(page, 'input[autocomplete="nickname"]', name);
   await type(page, 'input[type="email"]', email);
   await type(page, 'input[type="password"]', password);
-  await click(page, 'Create account');
-  await waitText(page, 'Check your email');
+  await click(page, 'Create Account');
+  await waitText(page, 'Check Your Email');
 }
 async function logIn(page, { email, password }, { expectError } = {}) {
   await type(page, 'input[type="email"]', email);
   await type(page, 'input[type="password"]', password);
-  await click(page, 'Sign in', 'button[type="submit"], form button.btn-primary');
+  await click(page, 'Sign In', 'button[type="submit"], form button.btn-primary');
   if (expectError) return waitText(page, expectError);
 }
-async function setUpProfile(page, button = 'Save and continue') {
+async function setUpProfile(page, button = 'Save and Continue') {
   await waitPath(page, '/setup');
-  await click(page, 'Use my current location');
+  await click(page, 'Use My Current Location');
   await waitText(page, 'Beacon Hill');
   await click(page, button);
 }
@@ -171,12 +171,12 @@ try {
     await waitPath(a, '/welcome');
     await shot(a, 'mobile-welcome');
     await audit(a, 'welcome (mobile)');
-    await click(a, 'Sign up — it’s free');
+    await click(a, 'Sign Up — It’s Free');
     await signUp(a, A);
-    await click(a, 'Back to sign in');
-    await logIn(a, A, { expectError: 'Confirm your email first' });
+    await click(a, 'Back to Sign In');
+    await logIn(a, A, { expectError: 'isn’t confirmed yet' });
     await call('/__test/confirm', { email: A.email });
-    await click(a, 'Sign in', 'form button.btn-primary');
+    await click(a, 'Sign In', 'form button.btn-primary');
     await setUpProfile(a);
     await waitHome(a);
     await page_ready(a);
@@ -205,20 +205,20 @@ try {
     await shot(a, 'mobile-post-photos');
     await audit(a, 'post photos (mobile)');
     await click(a, 'Continue');
-    await click(a, 'Preview listing');
+    await click(a, 'Preview Listing');
     await waitText(a, 'Choose the condition.');
     await click(a, 'Good', '[role="radio"]');
     await click(a, 'Sell', '[role="radio"]');
     await type(a, '#price', '9');
-    await click(a, 'Preview listing');
-    await waitText(a, 'Publish listing');
+    await click(a, 'Preview Listing');
+    await waitText(a, 'Publish Listing');
     await shot(a, 'mobile-post-preview');
     await call('/__test/fail', { action: 'addBook' });
-    await click(a, 'Publish listing');
+    await click(a, 'Publish Listing');
     await waitText(a, 'Not published yet');
     assert.equal(emu.stats.uploads, 3, 'three photos uploaded before the failed save');
-    await click(a, 'Try again');
-    await waitText(a, 'Your book is listed', 20000);
+    await click(a, 'Try Again');
+    await waitText(a, 'Your Book Is Listed', 20000);
     assert.equal(emu.stats.uploads, 3, 'retry reused the uploaded photos');
     piranesiId = (await a.$eval('a[href^="/book/"]', el => el.getAttribute('href'))).split('/').pop();
     const [saved] = (await rest(a, 'books')).filter(book => book.id === piranesiId);
@@ -232,7 +232,7 @@ try {
   });
 
   await step('1c. A publishes a second book with no description (typed by hand, one photo)', async () => {
-    await click(a, 'List another book');
+    await click(a, 'List Another Book');
     await type(a, '#title', 'A Quiet Book');
     await type(a, '#author', 'N. O. Description');
     await click(a, 'Continue');
@@ -242,15 +242,15 @@ try {
     await click(a, 'Worn', '[role="radio"]');
     await click(a, 'Swap', '[role="radio"]');
     await type(a, '#wanted', 'Open to offers');
-    await click(a, 'Preview listing');
+    await click(a, 'Preview Listing');
     await waitText(a, 'No description');
     // The save commits but the response never arrives: the form says so, and the retry
     // returns the same listing instead of creating a second one.
     await call('/__test/fail', { action: 'addBook', after: true });
-    await click(a, 'Publish listing');
+    await click(a, 'Publish Listing');
     await waitText(a, 'Not published yet');
-    await click(a, 'Try again');
-    await waitText(a, 'Your book is listed', 20000);
+    await click(a, 'Try Again');
+    await waitText(a, 'Your Book Is Listed', 20000);
     assert.equal((await emu.sql("select count(*)::int as n from public.books where data->>'title' = 'A Quiet Book'"))[0].n, 1, 'lost response + retry = one listing');
     quietId = (await a.$eval('a[href^="/book/"]', el => el.getAttribute('href'))).split('/').pop();
   });
@@ -258,7 +258,7 @@ try {
   await step('2. A refreshes and still sees both listings', async () => {
     await a.goto(`${APP}/book/${piranesiId}`);
     await waitText(a, 'Piranesi lives in the House');
-    await waitText(a, 'Seller photo 1 of 4');
+    await waitText(a, 'Seller Photo 1 of 4');
     await waitText(a, 'Description from Open Library');
     await shot(a, 'mobile-detail');
     await audit(a, 'detail (mobile)');
@@ -274,7 +274,7 @@ try {
     await b.goto(`${APP}/auth?mode=signup`);
     await signUp(b, B);
     await call('/__test/confirm', { email: B.email });
-    await click(b, 'Back to sign in');
+    await click(b, 'Back to Sign In');
     await logIn(b, B);
     await setUpProfile(b);
     await waitHome(b);
@@ -304,16 +304,16 @@ try {
       await b.waitForFunction(t => document.querySelector('article[aria-roledescription="book card"]')?.getAttribute('aria-label') !== t, {}, title);
     }
     assert.ok((await topCard(b)).startsWith('Piranesi'));
-    await waitText(b, '1/4 · Seller photo');
+    await waitText(b, '1/4 · Seller Photo');
     await click(b, 'Next photo');
-    await waitText(b, '2/4 · Seller photo');
+    await waitText(b, '2/4 · Seller Photo');
     // A mostly vertical drag (scrolling) never decides.
     const box = await (await b.$('article[aria-roledescription="book card"]')).boundingBox();
     const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
     await b.mouse.move(cx, cy); await b.mouse.down(); await b.mouse.move(cx + 10, cy + 90, { steps: 8 }); await b.mouse.up();
     await new Promise(r => setTimeout(r, 400));
     assert.ok((await topCard(b)).startsWith('Piranesi'), 'vertical drag must not decide');
-    await waitText(b, '2/4 · Seller photo'); // the click after a drag did not flip photos either
+    await waitText(b, '2/4 · Seller Photo'); // the click after a drag did not flip photos either
     // A short horizontal drag springs back.
     await b.mouse.move(cx, cy); await b.mouse.down(); await b.mouse.move(cx + 40, cy, { steps: 10 }); await new Promise(r => setTimeout(r, 200)); await b.mouse.up();
     await new Promise(r => setTimeout(r, 400));
@@ -337,7 +337,7 @@ try {
       await click(b, 'Pass');
       await b.waitForFunction(t => document.querySelector('article[aria-roledescription="book card"]')?.getAttribute('aria-label') !== t, {}, title);
     }
-    await waitText(b, 'You’re all caught up');
+    await waitText(b, 'You’re All Caught Up');
     await shot(b, 'desktop-deck-end');
     await click(b, 'Revisit');
     await b.waitForSelector('article[aria-roledescription="book card"]');
@@ -350,26 +350,26 @@ try {
 
   await step('4c. B opens the older listings: catalog-only image and broken seller photos fall back gracefully', async () => {
     await b.goto(`${APP}/book/55555555-5555-4555-8555-555555555555`);
-    await waitText(b, 'Catalog cover 1 of 1');
+    await waitText(b, 'Catalog Cover 1 of 1');
     await b.goto(`${APP}/book/66666666-6666-4666-8666-666666666666`);
-    await waitText(b, 'Seller photo 1 of 2');
+    await waitText(b, 'Seller Photo 1 of 2');
     await b.waitForFunction(() => document.querySelectorAll('.cover-fallback').length > 0);
     await shot(b, 'desktop-legacy-broken-photos');
     await b.goto(`${APP}/book/${quietId}`);
     await waitText(b, 'A Quiet Book');
-    assert.ok(!(await text(b)).includes('About the book'), 'no invented description');
+    assert.ok(!(await text(b)).includes('About the Book'), 'no invented description');
   });
 
   await step('5. B’s save and wishlist persist across refresh and another device', async () => {
     await b.goto(`${APP}/shelves?tab=wishlist`);
-    await click(b, 'Add title');
+    await click(b, 'Add Title');
     await type(b, 'form input[required]', 'The Hobbit');
-    await click(b, 'Add to wishlist', 'form button');
+    await click(b, 'Add to Wishlist', 'form button');
     await waitText(b, 'Added “The Hobbit” to your wishlist.');
     await b.reload();
     await waitText(b, 'The Hobbit');
     await b.goto(`${APP}/shelves?tab=reading`);
-    await click(b, 'Add book');
+    await click(b, 'Add Book');
     await type(b, 'form input[required]', 'Middlemarch');
     await click(b, 'Save', 'form button.btn-primary');
     await waitText(b, 'Reading shelf updated.');
@@ -399,7 +399,7 @@ try {
 
   await step('6. B starts a request through the existing contact flow; A receives it', async () => {
     await b.goto(`${APP}/book/${piranesiId}`);
-    await click(b, 'Ask to buy · $9.00');
+    await click(b, 'Ask to Buy · $9.00');
     await b.waitForFunction(() => location.pathname.startsWith('/messages/'));
     await waitText(b, 'Waiting for the owner to respond.');
     await shot(b, 'desktop-thread');
@@ -424,7 +424,7 @@ try {
     await waitText(a, 'Restored your draft');
     assert.equal(await a.$eval('#title', el => el.value), 'Draft Restore Test');
     await a.goto(`${APP}/account`);
-    await click(a, 'Sign out');
+    await click(a, 'Sign Out');
     await waitPath(a, '/welcome');
     const leftovers = await a.evaluate(() => Object.keys(localStorage).filter(key => /^sb-.*auth-token$|^ctrl-us-profile:/.test(key)));
     assert.deepEqual(leftovers, [], 'logout leaves no session or profile in browser storage');
@@ -437,7 +437,7 @@ try {
     await a.goto(`${APP}/shelves?tab=saved`);
     await waitText(a, 'Piranesi');
     await a.goto(`${APP}/account`);
-    await click(a, 'Sign out');
+    await click(a, 'Sign Out');
     await waitPath(a, '/welcome');
     await a.goto(`${APP}/auth?mode=login`);
     await logIn(a, A);
@@ -445,7 +445,7 @@ try {
     await a.goto(`${APP}/post`);
     await waitText(a, 'Restored your draft');
     await a.goto(`${APP}/shelves?tab=saved`);
-    await waitText(a, 'Nothing saved yet');
+    await waitText(a, 'Nothing Saved Yet');
   });
 
   await step('8. Signed out: only the opening screen and sign-in are reachable; Sign up returns to the requested page', async () => {
@@ -460,17 +460,17 @@ try {
     }
     assert.equal(await g.evaluate(() => localStorage.getItem('bookswap_books')), null, 'old preview data removed');
     const text = await g.evaluate(() => document.body.innerText);
-    assert.ok(/Sign up/.test(text) && /Sign in/.test(text), 'Sign up and Sign in are visible on the opening screen');
+    assert.ok(/Sign Up/.test(text) && /Sign In/.test(text), 'Sign up and Sign in are visible on the opening screen');
     assert.ok(!/guest|sample|preview/i.test(text), 'no guest or sample wording');
     const anonBooks = await g.evaluate(async (base, key) => (await (await fetch(`${base}/rest/v1/books?select=data`, { headers: { apikey: key } })).json()), emu.url, 'local-emulator-key');
     assert.ok(Array.isArray(anonBooks) ? anonBooks.length === 0 : true, 'signed-out requests cannot read listings');
     await shot(g, 'mobile-welcome-signed-out');
     await g.goto(`${APP}/post`);
     await waitPath(g, '/welcome');
-    await click(g, 'Sign up', 'header a');
+    await click(g, 'Sign Up', 'header a');
     await signUp(g, G);
     await call('/__test/confirm', { email: G.email });
-    await click(g, 'Back to sign in');
+    await click(g, 'Back to Sign In');
     await logIn(g, G);
     await setUpProfile(g);
     await waitPath(g, '/post');
@@ -480,13 +480,13 @@ try {
     await (await g.waitForSelector('input[type="file"]')).uploadFile(photos[2]);
     await g.waitForSelector('img[alt="Photo 1 of your copy"]');
     await click(g, 'Continue');
-    await click(g, 'Like new', '[role="radio"]');
+    await click(g, 'Like New', '[role="radio"]');
     await click(g, 'Swap', '[role="radio"]');
     await type(g, '#wanted', 'Anything by Le Guin');
-    await click(g, 'Preview listing');
+    await click(g, 'Preview Listing');
     await waitText(g, '1 photo of your copy');
-    await click(g, 'Publish listing');
-    await waitText(g, 'Your book is listed', 20000);
+    await click(g, 'Publish Listing');
+    await waitText(g, 'Your Book Is Listed', 20000);
     const [row] = await emu.sql("select owner_id, data from public.books where data->>'title' = 'New Reader Book'");
     assert.ok(row.data.sellerPhotos[0].includes(`/book-covers/${row.owner_id}/`), 'photo stored in the new account’s folder');
   });

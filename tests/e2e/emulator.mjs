@@ -13,7 +13,7 @@ import { randomUUID, randomBytes } from 'node:crypto';
 const TABLES = ['books', 'requests', 'messages', 'wishlist', 'groups', 'group_members', 'blocks', 'reports', 'profiles', 'book_decisions', 'reading_entries'];
 const b64url = value => Buffer.from(typeof value === 'string' ? value : JSON.stringify(value)).toString('base64url');
 
-export async function startEmulator({ port, key, cert, root = new URL('../../supabase/', import.meta.url), migrations = ['002_community_features', '003_demo_preview', '004_marketplace', '005_revamp', '006_remove_demo_data'] }) {
+export async function startEmulator({ port, key, cert, publicUrl, root = new URL('../../supabase/', import.meta.url), migrations = ['002_community_features', '003_demo_preview', '004_marketplace', '005_revamp', '006_remove_demo_data'] }) {
   const db = new PGlite();
   await db.exec(`
     create role anon; create role authenticated;
@@ -39,6 +39,24 @@ export async function startEmulator({ port, key, cert, root = new URL('../../sup
   const objects = new Map(); // storage path -> { type, body }
   const stats = { uploads: 0, rpc: {} };
   const failures = []; // { action, status, message, remaining }
+  // Auth email, modeled on GoTrue: confirmation and recovery links go to a local mailbox.
+  // autoconfirm mirrors "Confirm email" switched off in the Supabase dashboard.
+  const authConfig = { autoconfirm: false, failMail: 0 };
+  const mailbox = []; // { to, type, link, sentAt }
+  const otps = new Map(); // token -> { userId, type, expiresAt, used }
+  const linkBase = () => publicUrl || `https://localhost:${port}`;
+  function sendMail(user, type, redirectTo) {
+    if (authConfig.failMail > 0) {
+      authConfig.failMail--;
+      const error = new Error(type === 'recovery' ? 'Error sending recovery email' : 'Error sending confirmation email');
+      error.status = 500; error.code = 'unexpected_failure';
+      throw error;
+    }
+    const token = randomBytes(16).toString('hex');
+    otps.set(token, { userId: user.id, type, expiresAt: Date.now() + 3600_000, used: false });
+    const link = `${linkBase()}/auth/v1/verify?token=${token}&type=${type}&redirect_to=${encodeURIComponent(redirectTo || 'http://localhost/')}`;
+    mailbox.push({ to: user.email, type, link, sentAt: new Date().toISOString() });
+  }
   let queue = Promise.resolve();
 
   // Every database call runs alone, as the caller's role, with auth.uid()/auth.jwt() set.
@@ -76,18 +94,64 @@ export async function startEmulator({ port, key, cert, root = new URL('../../sup
     // ── Test hooks ───────────────────────────────────────────────────────
     if (path === '/__test/confirm') { const user = [...users.values()].find(u => u.email === JSON.parse(body).email); if (!user) return send(res, 404, {}); user.confirmed = true; user.confirmedAt = new Date().toISOString(); return send(res, 200, { ok: true }); }
     if (path === '/__test/fail') { failures.push({ remaining: 1, status: 503, message: 'Service temporarily unavailable', ...JSON.parse(body) }); return send(res, 200, { ok: true }); }
+    if (path === '/__test/auth') { Object.assign(authConfig, JSON.parse(body || '{}')); return send(res, 200, authConfig); }
+    if (path === '/__test/expire') { const { email } = JSON.parse(body); for (const otp of otps.values()) if (users.get(otp.userId)?.email === email) otp.expiresAt = 0; return send(res, 200, { ok: true }); }
+    if (path === '/__test/mailbox') {
+      if (url.searchParams.get('html')) {
+        const esc = value => String(value).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        return res.end(`<!doctype html><meta charset="utf-8"><title>Local mailbox</title><body style="font-family:system-ui;max-width:720px;margin:2rem auto"><h1>Local BookSwap mailbox</h1><p>Emails the local backend would have sent. Refresh to see new ones.</p>${[...mailbox].reverse().map(mail => `<div style="border:1px solid #ddd;border-radius:8px;padding:12px;margin:12px 0"><b>${esc(mail.type === 'recovery' ? 'Reset Your BookSwap Password' : 'Confirm Your BookSwap Account')}</b><br>To: ${esc(mail.to)} · ${esc(mail.sentAt)}<br><a href="${esc(mail.link)}">${mail.type === 'recovery' ? 'Choose a New Password' : 'Confirm My Email'}</a></div>`).join('') || '<p>No emails yet.</p>'}</body>`);
+      }
+      return send(res, 200, mailbox);
+    }
     if (path === '/__test/stats') return send(res, 200, { ...stats, users: users.size });
     if (path === '/__test/sql') { const { sql, params } = JSON.parse(body); await queue; return send(res, 200, (await db.query(sql, params || [])).rows); }
     // ── Auth (GoTrue) ────────────────────────────────────────────────────
     if (path === '/auth/v1/signup' && req.method === 'POST') {
       const { email, password, data } = JSON.parse(body);
+      const redirectTo = url.searchParams.get('redirect_to');
       if (!email || !password || password.length < 8) return authError(res, 422, 'weak_password', 'Password should be at least 8 characters.');
       const existing = [...users.values()].find(u => u.email === email.toLowerCase());
-      if (existing) return send(res, 200, { ...publicUser(existing), identities: [] }); // GoTrue's obfuscated duplicate response
-      const user = { id: randomUUID(), email: email.toLowerCase(), password, confirmed: false, user_metadata: data || {}, created_at: new Date().toISOString() };
+      if (existing && authConfig.autoconfirm) return authError(res, 422, 'user_already_exists', 'User already registered');
+      if (existing?.confirmed) return send(res, 200, { ...publicUser(existing), identities: [] }); // GoTrue's obfuscated duplicate response
+      if (existing) { // unconfirmed: GoTrue sends the confirmation again
+        try { sendMail(existing, 'signup', redirectTo); } catch (error) { return authError(res, error.status, error.code, error.message); }
+        return send(res, 200, publicUser(existing));
+      }
+      const user = { id: randomUUID(), email: email.toLowerCase(), password, confirmed: authConfig.autoconfirm, confirmedAt: authConfig.autoconfirm ? new Date().toISOString() : null, user_metadata: data || {}, created_at: new Date().toISOString() };
+      if (!authConfig.autoconfirm) {
+        try { sendMail(user, 'signup', redirectTo); } catch (error) { return authError(res, error.status, error.code, error.message); } // nothing is created
+      }
       users.set(user.id, user);
       await queue; await db.query('insert into auth.users values ($1)', [user.id]);
-      return send(res, 200, publicUser(user)); // confirmation required: no session
+      return send(res, 200, authConfig.autoconfirm ? session(user) : publicUser(user));
+    }
+    if (path === '/auth/v1/verify' && req.method === 'GET') {
+      const otp = otps.get(url.searchParams.get('token') || '');
+      const target = url.searchParams.get('redirect_to') || 'http://localhost/';
+      if (!otp || otp.used || otp.expiresAt < Date.now()) {
+        res.writeHead(303, { Location: `${target}#error=access_denied&error_code=otp_expired&error_description=${encodeURIComponent('Email link is invalid or has expired').replace(/%20/g, '+')}` });
+        return res.end();
+      }
+      otp.used = true;
+      const user = users.get(otp.userId);
+      if (otp.type === 'signup' && !user.confirmed) { user.confirmed = true; user.confirmedAt = new Date().toISOString(); }
+      const s = session(user);
+      const hash = new URLSearchParams({ access_token: s.access_token, expires_at: String(s.expires_at), expires_in: String(s.expires_in), refresh_token: s.refresh_token, token_type: 'bearer', type: otp.type });
+      res.writeHead(303, { Location: `${target}#${hash}` });
+      return res.end();
+    }
+    if (path === '/auth/v1/resend' && req.method === 'POST') {
+      const input = JSON.parse(body || '{}');
+      const user = [...users.values()].find(u => u.email === String(input.email || '').toLowerCase());
+      if (user && !user.confirmed) { try { sendMail(user, 'signup', url.searchParams.get('redirect_to')); } catch (error) { return authError(res, error.status, error.code, error.message); } }
+      return send(res, 200, {}); // unknown or already-confirmed addresses get the same answer
+    }
+    if (path === '/auth/v1/recover' && req.method === 'POST') {
+      const input = JSON.parse(body || '{}');
+      const user = [...users.values()].find(u => u.email === String(input.email || '').toLowerCase());
+      if (user) { try { sendMail(user, 'recovery', url.searchParams.get('redirect_to')); } catch (error) { return authError(res, error.status, error.code, error.message); } }
+      return send(res, 200, {});
     }
     if (path === '/auth/v1/token' && req.method === 'POST') {
       const grant = url.searchParams.get('grant_type');
@@ -113,8 +177,8 @@ export async function startEmulator({ port, key, cert, root = new URL('../../sup
       return send(res, 200, publicUser(user));
     }
     if (path === '/auth/v1/logout') { const token = (req.headers.authorization || '').replace(/^Bearer /i, ''); tokens.delete(token); res.writeHead(204, cors(req)); return res.end(); }
-    if (path === '/auth/v1/recover' || path === '/auth/v1/resend' || path === '/auth/v1/otp') return send(res, 200, {});
-    if (path === '/auth/v1/settings') return send(res, 200, { external: { email: true }, mailer_autoconfirm: false });
+    if (path === '/auth/v1/otp') return send(res, 200, {});
+    if (path === '/auth/v1/settings') return send(res, 200, { external: { email: true }, mailer_autoconfirm: authConfig.autoconfirm, disable_signup: false });
     // ── PostgREST ────────────────────────────────────────────────────────
     const table = path.match(/^\/rest\/v1\/([a-z_]+)$/)?.[1];
     if (table && req.method === 'GET') {

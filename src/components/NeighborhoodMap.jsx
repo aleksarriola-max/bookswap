@@ -51,7 +51,7 @@ export default function NeighborhoodMap({ user, books, radius, onOpen }) {
     }).addTo(group);
     L.circleMarker([user.lat, user.lng], {
       radius: 7, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1,
-    }).bindTooltip('Your neighborhood').addTo(group);
+    }).bindTooltip('Your Neighborhood').addTo(group);
     const markers = L.layerGroup().addTo(group);
     const renderMarkers = () => {
       markers.clearLayers();
@@ -84,7 +84,7 @@ export default function NeighborhoodMap({ user, books, radius, onOpen }) {
   return (
     <section className="space-y-2" aria-label="Neighborhood book map">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-warm-700">Explore your neighborhood</h2>
+        <h2 className="text-sm font-semibold text-warm-700">Explore Your Neighborhood</h2>
         <div className="flex rounded-xl border border-warm-200 bg-white p-1" aria-label="Map background">
           {['street', 'satellite'].map(value => (
             <button key={value} aria-pressed={layer === value} onClick={() => { setTileError(false); setLayer(value); }}
@@ -98,10 +98,10 @@ export default function NeighborhoodMap({ user, books, radius, onOpen }) {
       {tileError && <p role="status" className="text-xs text-warm-700">Some map images couldn’t load. Check your connection or try the other map background.</p>}
       <div className="flex flex-wrap gap-2 text-xs text-warm-700 bg-warm-50 rounded-xl p-3"><span>📖 Book</span><span>● Number: grouped books</span><span className="text-blue-700">● Your neighborhood</span><span className="ml-auto">Within {radius} km</span></div>
       <p className="text-xs text-warm-500">Tap a marker for cover previews. Zoom in to separate nearby groups. Locations are approximate.</p>
-      {previews.length > 0 && <div className="space-y-2" aria-live="polite"><div className="flex justify-between items-center"><h3 className="text-sm font-bold text-warm-800">{previews.length} {previews.length === 1 ? 'book' : 'books'} at this marker</h3><button className="btn-ghost text-xs" onClick={()=>setSelected([])}>Clear selection</button></div>{previews.map(book=><BookCard key={book.id} book={book} onOpen={onOpen} distance={distanceKm(user.lat,user.lng,book.lat,book.lng)} />)}</div>}
+      {previews.length > 0 && <div className="space-y-2" aria-live="polite"><div className="flex justify-between items-center"><h3 className="text-sm font-bold text-warm-800">{previews.length} {previews.length === 1 ? 'Book' : 'Books'} at This Marker</h3><button className="btn-ghost text-xs" onClick={()=>setSelected([])}>Clear Selection</button></div>{previews.map(book=><BookCard key={book.id} book={book} onOpen={onOpen} distance={distanceKm(user.lat,user.lng,book.lat,book.lng)} />)}</div>}
       {books.length === 0 && <p className="text-sm text-warm-600">No books match these filters. Try a wider radius or another genre.</p>}
       <div className="card p-3 space-y-2">
-        <h3 className="text-sm font-semibold text-warm-700">Places to meet</h3>
+        <h3 className="text-sm font-semibold text-warm-700">Places to Meet</h3>
         <MeetupPlaces user={user} onSelect={setMeetupSpot} />
         {meetupSpot && <p className="text-xs text-warm-600">Suggested spot: {meetupSpot}. Confirm it with the other reader in chat.</p>}
       </div>

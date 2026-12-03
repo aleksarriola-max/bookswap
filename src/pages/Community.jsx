@@ -14,10 +14,10 @@ export default function Community() {
   const act = async (action, args) => { setBusy(true); const saved = await runAction(() => communityAction(action, args)); setBusy(false); return saved; };
   return <div className="h-full overflow-y-auto p-4 space-y-4">
     <Link to="/" className="text-sm text-warm-600">← Browse</Link>
-    <h1 className="text-xl font-bold text-warm-800">Your community 🌱</h1>
+    <h1 className="text-xl font-bold text-warm-800">Your Community 🌱</h1>
     <CommunityDashboard />
     <section className="card p-4 space-y-3">
-      <h2 className="font-bold text-warm-800">Campus & dorm groups</h2>
+      <h2 className="font-bold text-warm-800">Campus & Dorm Groups</h2>
       <p className="text-xs text-warm-500">Open groups: anyone with an account can join. Group listings appear to members.</p>
       <input className="input" aria-label="Find groups" placeholder="Find your campus or dorm" value={search} onChange={e => setSearch(e.target.value)} />
       {!getGroups().filter(group => group.name.toLowerCase().includes(search.toLowerCase())).length && <p className="text-sm text-warm-600 rounded-xl bg-warm-50 p-3">{search ? 'No matching groups. Try another name.' : 'Start a reading circle for your campus or dorm.'}</p>}
@@ -35,12 +35,12 @@ export default function Community() {
     </section>
     {joined.map(group => <CommunityChallenge key={group.id} groupId={group.id} />)}
     <section className="card p-4 space-y-2">
-      <h2 className="font-bold text-warm-800">Blocked readers</h2>
+      <h2 className="font-bold text-warm-800">Blocked Readers</h2>
       {!getBlocks().length && <p className="text-xs text-warm-500">No blocked readers.</p>}
       {getBlocks().map(block => <div key={block.targetId} className="flex items-center justify-between gap-2 text-sm"><span>{block.targetName || 'Reader'}</span><button disabled={busy} className="btn-secondary text-xs" onClick={() => act('unblockUser', { targetId: block.targetId })}>Unblock</button></div>)}
     </section>
     <section className="card p-4 space-y-2">
-      <h2 className="font-bold text-warm-800">Your reports</h2>
+      <h2 className="font-bold text-warm-800">Your Reports</h2>
       <p className="text-xs text-warm-500">Reports are saved for the project administrator to review. Submitting one does not automatically remove a listing.</p>
       {getReports().map(report => <p className="text-xs text-warm-700" key={report.id}>{report.bookTitle}: {report.reason} · {report.status}</p>)}
     </section>

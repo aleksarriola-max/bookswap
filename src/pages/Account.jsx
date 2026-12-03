@@ -10,7 +10,7 @@ export default function Account({ user }) {
   const stats = getUserStats(user.id);
   const listed = getBooks().filter(book => book.ownerId === user.id && book.status !== 'gone').length;
   const saved = getDecisions().filter(item => item.decision === 'saved').length;
-  const counts = [['Listed', listed, '/shelves?tab=listings'], ['Saved', saved, '/shelves?tab=saved'], ['Wishlist', getMyWishes(user.id).length, '/shelves?tab=wishlist'], ['Handed off', stats.shared, '/shelves?tab=listings']];
+  const counts = [['Listed', listed, '/shelves?tab=listings'], ['Saved', saved, '/shelves?tab=saved'], ['Wishlist', getMyWishes(user.id).length, '/shelves?tab=wishlist'], ['Handed Off', stats.shared, '/shelves?tab=listings']];
 
   const signOut = async () => {
     if (!window.confirm('Sign out of BookSwap on this device?')) return;
@@ -37,13 +37,13 @@ export default function Account({ user }) {
       <p className="hint flex items-center gap-1.5"><ShieldCheck className="w-4 h-4 text-forest-700" />Your profile, saved books, wishlist and reading shelf ({getReadingEntries().length}) are private to your account and sync across devices.</p>
 
       <nav className="panel divide-y divide-paper-200 overflow-hidden" aria-label="More">
-        <Row to="/community" icon={Users} label="Community and groups" />
-        <Row to="/messages" icon={MessageSquareText} label="Messages and meetups" />
-        <Row to="/study-feedback" icon={MessageSquareText} label="Share feedback" />
-        {getBlocks().length > 0 && <Row to="/community" icon={ShieldCheck} label={`Blocked readers · ${getBlocks().length}`} />}
+        <Row to="/community" icon={Users} label="Community and Groups" />
+        <Row to="/messages" icon={MessageSquareText} label="Messages and Meetups" />
+        <Row to="/study-feedback" icon={MessageSquareText} label="Share Feedback" />
+        {getBlocks().length > 0 && <Row to="/community" icon={ShieldCheck} label={`Blocked Readers · ${getBlocks().length}`} />}
       </nav>
 
-      <button className="btn-secondary w-full text-red-700" onClick={signOut}><LogOut className="w-4 h-4" />Sign out</button>
+      <button className="btn-secondary w-full text-red-700" onClick={signOut}><LogOut className="w-4 h-4" />Sign Out</button>
     </div>
   </div>;
 }

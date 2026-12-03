@@ -29,7 +29,7 @@ function AvailabilityPicker({ onSend, onClose }) {
   const [selected, setSelected] = useState([]);
   const [busy, setBusy] = useState(false);
   const toggle = id => setSelected(s => (s.includes(id) ? s.filter(x => x !== id) : [...s, id]));
-  return <Sheet title="When are you free?" onClose={onClose} footer={<button disabled={!selected.length || busy} onClick={async () => { setBusy(true); const ok = await onSend(selected); setBusy(false); if (ok) onClose(); }} className="btn-primary w-full">{busy ? 'Sharing…' : `Share ${selected.length || ''} time${selected.length === 1 ? '' : 's'}`}</button>}>
+  return <Sheet title="When Are You Free?" onClose={onClose} footer={<button disabled={!selected.length || busy} onClick={async () => { setBusy(true); const ok = await onSend(selected); setBusy(false); if (ok) onClose(); }} className="btn-primary w-full">{busy ? 'Sharing…' : `Share ${selected.length || ''} Time${selected.length === 1 ? '' : 's'}`}</button>}>
     <p className="text-sm text-ink-600 mb-3">Pick every slot that works. The owner chooses one.</p>
     <div className="grid grid-cols-2 gap-2">{SLOT_LABELS.map(slot => <button key={slot.id} className="chip justify-start py-2.5" aria-pressed={selected.includes(slot.id)} onClick={() => toggle(slot.id)}>{slot.label}</button>)}</div>
   </Sheet>;
@@ -40,10 +40,10 @@ function SlotConfirm({ slots, onConfirm, onClose, user }) {
   const [chosenSlot, setChosenSlot] = useState('');
   const [chosenSpot, setChosenSpot] = useState(MEETUP_SPOTS[0]);
   const [busy, setBusy] = useState(false);
-  return <Sheet title="Confirm the meetup" onClose={onClose} footer={<button disabled={!chosenSlot || busy} onClick={async () => { setBusy(true); const ok = await onConfirm(chosenSlot, chosenSpot); setBusy(false); if (ok) onClose(); }} className="btn-primary w-full">{busy ? 'Confirming…' : 'Confirm meetup'}</button>}>
+  return <Sheet title="Confirm the Meetup" onClose={onClose} footer={<button disabled={!chosenSlot || busy} onClick={async () => { setBusy(true); const ok = await onConfirm(chosenSlot, chosenSpot); setBusy(false); if (ok) onClose(); }} className="btn-primary w-full">{busy ? 'Confirming…' : 'Confirm Meetup'}</button>}>
     <div className="space-y-5">
       <fieldset><legend className="label">Time</legend><div className="grid grid-cols-2 gap-2">{SLOT_LABELS.filter(slot => slots.includes(slot.id)).map(slot => <button key={slot.id} className="chip justify-start py-2.5" aria-pressed={chosenSlot === slot.id} onClick={() => setChosenSlot(slot.id)}>{slot.label}</button>)}</div></fieldset>
-      <fieldset className="space-y-2"><legend className="label flex items-center gap-1"><MapPin className="w-3.5 h-3.5" />Public meetup spot</legend>
+      <fieldset className="space-y-2"><legend className="label flex items-center gap-1"><MapPin className="w-3.5 h-3.5" />Public Meetup Spot</legend>
         <MeetupPlaces user={user} onSelect={setChosenSpot} />
         <div className="space-y-1.5">{MEETUP_SPOTS.map(spot => <button key={spot} className="chip w-full justify-start py-2.5" aria-pressed={chosenSpot === spot} onClick={() => setChosenSpot(spot)}>{spot}</button>)}</div>
         <p className="hint">Selected: {chosenSpot}</p>
@@ -76,7 +76,7 @@ export default function ChatThread({ user }) {
   useEffect(() => { load(); }, [requestId, dataVersion]);
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
 
-  if (!request) return <div className="flex-1 grid place-items-center p-6 text-center"><div className="space-y-3"><p className="text-ink-700">This conversation isn’t available.</p><Link to="/messages" className="btn-primary">Back to messages</Link></div></div>;
+  if (!request) return <div className="flex-1 grid place-items-center p-6 text-center"><div className="space-y-3"><p className="text-ink-700">This conversation isn’t available.</p><Link to="/messages" className="btn-primary">Back to Messages</Link></div></div>;
 
   const isOwner = request.ownerId === user.id;
   const blocked = isBlocked(isOwner ? request.requesterId : request.ownerId);
@@ -119,12 +119,12 @@ export default function ChatThread({ user }) {
     {showQR && <HandoffQR request={request} onClose={() => setShowQR(false)} />}
 
     <header className="shrink-0 px-3 md:px-8 py-2.5 flex items-center gap-2 border-b border-paper-200 bg-ivory/95 backdrop-blur">
-      <button onClick={() => navigate('/messages')} className="btn-icon" aria-label="Back to messages"><ArrowLeft className="w-5 h-5" /></button>
+      <button onClick={() => navigate('/messages')} className="btn-icon" aria-label="Back to Messages"><ArrowLeft className="w-5 h-5" /></button>
       <div className="flex-1 min-w-0">
         <p className="display font-semibold text-ink-900 truncate">{request.bookTitle}</p>
         <p className="text-xs text-paper-700 truncate">with {other} · {request.exchangeMode === 'sale' ? `$${Number(request.askPrice || 0).toFixed(2)} asking` : 'swap'}</p>
       </div>
-      <Link to={`/book/${request.bookId}`} className="btn-ghost text-sm">View book</Link>
+      <Link to={`/book/${request.bookId}`} className="btn-ghost text-sm">View Book</Link>
     </header>
 
     <div className="shrink-0 px-4 md:px-8 py-2.5 border-b border-paper-200 bg-white/60 space-y-2 text-sm">
@@ -136,11 +136,11 @@ export default function ChatThread({ user }) {
         <button onClick={handleDecline} className="btn-secondary text-sm py-1.5 text-red-700"><XCircle className="w-4 h-4" />Decline</button>
       </div> : <p className="text-ink-700">Waiting for the owner to respond.</p>)}
       {request.status === 'accepted' && (isConfirmed ? <div className="flex flex-wrap items-center gap-2">
-        <p className="flex-1 min-w-[10rem] text-forest-800"><strong>Meetup confirmed</strong> · {SLOT_LABELS.find(s => s.id === request.confirmedSlot)?.label} at {request.confirmedSpot}</p>
+        <p className="flex-1 min-w-[10rem] text-forest-800"><strong>Meetup Confirmed</strong> · {SLOT_LABELS.find(s => s.id === request.confirmedSlot)?.label} at {request.confirmedSpot}</p>
         {isOwner && <button onClick={() => setShowQR(true)} className="btn-secondary text-sm py-1.5"><QrCode className="w-4 h-4" />Handoff QR</button>}
       </div> : <div className="flex flex-wrap items-center gap-2">
         <p className="flex-1 min-w-[10rem] text-forest-800"><strong>Accepted.</strong> {!isOwner ? 'Share when you’re free.' : hasAvailability ? 'Pick a time and place.' : `Waiting for ${request.requesterName}’s availability.`}</p>
-        {scheduleAction && <button onClick={scheduleAction} className="btn-secondary text-sm py-1.5"><CalendarDays className="w-4 h-4" />{!isOwner ? 'Share availability' : 'Confirm time'}</button>}
+        {scheduleAction && <button onClick={scheduleAction} className="btn-secondary text-sm py-1.5"><CalendarDays className="w-4 h-4" />{!isOwner ? 'Share Availability' : 'Confirm Time'}</button>}
       </div>)}
       {request.status === 'declined' && <p className="text-paper-700">This request was declined.</p>}
       {request.status === 'done' && <p className="text-forest-800">Handoff complete. Enjoy the book.</p>}
@@ -165,7 +165,7 @@ export default function ChatThread({ user }) {
     </div>
 
     {!isClosed && <div className="shrink-0 px-3 md:px-8 py-3 border-t border-paper-200 bg-ivory flex gap-2 items-center">
-      {request.status === 'accepted' && !isConfirmed && scheduleAction && <button onClick={scheduleAction} aria-label={!isOwner ? 'Share availability' : 'Confirm time'} className="btn-icon bg-paper-100"><CalendarDays className="w-5 h-5" /></button>}
+      {request.status === 'accepted' && !isConfirmed && scheduleAction && <button onClick={scheduleAction} aria-label={!isOwner ? 'Share Availability' : 'Confirm Time'} className="btn-icon bg-paper-100"><CalendarDays className="w-5 h-5" /></button>}
       <form onSubmit={handleSend} className="flex gap-2 flex-1">
         <input className="input flex-1" aria-label="Message" placeholder="Write a message…" maxLength={1000} value={text} onChange={e => setText(e.target.value)} />
         <button type="submit" disabled={!text.trim() || sending} className="btn-primary px-4" aria-label="Send"><Send className="w-4 h-4" /></button>

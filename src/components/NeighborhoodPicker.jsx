@@ -25,7 +25,7 @@ export default function NeighborhoodPicker({ value, onChange }) {
   useEffect(() => () => controller.current?.abort(), []);
 
   async function locate() {
-    setBusy(true); setStatus('Finding your location…');
+    setBusy(true); setStatus('Finding Your Location…');
     try {
       const position = await currentPosition();
       const label = await reverseLabel(position.lat, position.lng);
@@ -38,7 +38,7 @@ export default function NeighborhoodPicker({ value, onChange }) {
   return <fieldset className="space-y-3">
     <legend className="label">Neighborhood</legend>
     {value && <p className="flex items-center gap-2 rounded-xl bg-forest-50 border border-forest-100 px-3.5 py-3 text-sm text-forest-800"><MapPin className="w-4 h-4 shrink-0" /><span className="flex-1"><strong className="font-semibold">{value.label || 'Selected location'}</strong><span className="block text-xs text-forest-700">Rounded to about 1 km. Others only see an approximate distance.</span></span></p>}
-    <button type="button" className="btn-secondary w-full" onClick={locate} disabled={busy}><LocateFixed className="w-4 h-4" />{busy ? 'Locating…' : 'Use my current location'}</button>
+    <button type="button" className="btn-secondary w-full" onClick={locate} disabled={busy}><LocateFixed className="w-4 h-4" />{busy ? 'Locating…' : 'Use My Current Location'}</button>
     <div className="relative">
       <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-paper-400" aria-hidden="true" />
       <input className="input pl-10" aria-label="Search for a neighborhood or city" placeholder="Or search a neighborhood or city" value={query} onChange={e => setQuery(e.target.value)} />

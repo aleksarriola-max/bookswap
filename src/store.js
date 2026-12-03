@@ -37,6 +37,9 @@ export const GENRES = [
   { id: 'other',      label: 'Other',        emoji: '📚' },
 ];
 
+// Condition values are stored as entered ('Like new', 'Good', 'Worn'); show them in title case.
+export const conditionLabel = value => (value === 'Like new' ? 'Like New' : value || '');
+
 // ── Haversine ─────────────────────────────────────────────────────────────────
 export const distanceKm = (lat1, lon1, lat2, lon2) => {
   const R = 6371;

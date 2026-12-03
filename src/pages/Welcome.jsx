@@ -12,20 +12,20 @@ export default function Welcome() {
     <header className="px-5 md:px-10 py-5 flex items-center justify-between">
       <Brand />
       <nav aria-label="Account" className="flex items-center gap-2">
-        <Link to={`/auth?mode=login&next=${q}`} className="btn-ghost">Sign in</Link>
-        <Link to={`/auth?mode=signup&next=${q}`} className="btn-primary px-4">Sign up</Link>
+        <Link to={`/auth?mode=login&next=${q}`} className="btn-ghost">Sign In</Link>
+        <Link to={`/auth?mode=signup&next=${q}`} className="btn-primary px-4">Sign Up</Link>
       </nav>
     </header>
     <section className="flex-1 grid md:grid-cols-2 gap-10 items-center px-5 md:px-10 pb-10 max-w-6xl w-full mx-auto">
       <div className="space-y-7 order-2 md:order-1">
         <div className="space-y-4">
-          <p className="eyebrow">A neighborhood book exchange</p>
+          <p className="eyebrow">A Neighborhood Book Exchange</p>
           <h1 className="display text-[2.6rem] md:text-6xl leading-[1.02] font-semibold text-ink-900">Your next book is on a neighbor’s shelf.</h1>
           <p className="text-lg text-ink-600 max-w-md">Swipe through books for sale or swap nearby, list your own in a minute, and keep everything you love on one shelf.</p>
         </div>
         <div className="space-y-3 max-w-sm">
-          <Link to={`/auth?mode=signup&next=${q}`} className="btn-primary w-full py-3.5 text-base">Sign up — it’s free</Link>
-          <Link to={`/auth?mode=login&next=${q}`} className="btn-secondary w-full py-3.5 text-base">Sign in</Link>
+          <Link to={`/auth?mode=signup&next=${q}`} className="btn-primary w-full py-3.5 text-base">Sign Up — It’s Free</Link>
+          <Link to={`/auth?mode=login&next=${q}`} className="btn-secondary w-full py-3.5 text-base">Sign In</Link>
           <p className="text-xs text-paper-500 text-center">An account lets you see listings from neighbors, publish your own, and keep your shelves on every device.</p>
         </div>
         <ul className="grid grid-cols-3 gap-3 max-w-md pt-2 text-sm text-ink-600">

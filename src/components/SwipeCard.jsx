@@ -1,3 +1,4 @@
+import { conditionLabel } from '../store';
 import { useImperativeHandle, useRef, useState } from 'react';
 import { Heart, X, MapPin, Sparkles } from 'lucide-react';
 import PhotoCarousel from './PhotoCarousel';
@@ -74,16 +75,16 @@ export default function SwipeCard({ book, distance, wishlistMatch, onDecide, onO
     <div className="deck-stamp pointer-events-none absolute top-16 right-5 rotate-12 rounded-xl border-[3px] border-white/80 text-white bg-ink-900/30 px-3 py-1 text-2xl font-black tracking-wider" style={{ opacity: feedback.direction === 'passed' ? feedback.strength : 0 }} aria-hidden="true">PASS</div>
     <div className="absolute inset-x-0 bottom-0 p-5 pt-10 text-ivory">
       <div className="flex flex-wrap gap-1.5 mb-2.5">
-        {wishlistMatch && <span className="badge bg-clay-500 text-white"><Sparkles className="w-3 h-3" />On your wishlist</span>}
-        {book.status === 'requested' && <span className="badge bg-white/20 text-white">Others have asked</span>}
+        {wishlistMatch && <span className="badge bg-clay-500 text-white"><Sparkles className="w-3 h-3" />On Your Wishlist</span>}
+        {book.status === 'requested' && <span className="badge bg-white/20 text-white">Others Have Asked</span>}
       </div>
       <button type="button" onClick={() => onOpen(book)} className="text-left block focus-visible:outline-white">
         <h2 className="display text-[1.75rem] leading-[1.1] font-semibold line-clamp-3">{book.title}</h2>
         <p className="text-ivory/80 mt-1 truncate">{book.author}</p>
       </button>
       <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ivory/90">
-        <span className="font-semibold text-ivory text-base">{book.exchangeMode === 'sale' ? priceLabel(book) : 'Book swap'}</span>
-        {book.condition && <span>{book.condition}</span>}
+        <span className="font-semibold text-ivory text-base">{book.exchangeMode === 'sale' ? priceLabel(book) : 'Book Swap'}</span>
+        {book.condition && <span>{conditionLabel(book.condition)}</span>}
         {distance !== undefined && <span className="inline-flex items-center gap-1"><MapPin className="w-3.5 h-3.5" />{distanceLabel(distance)}</span>}
       </p>
     </div>

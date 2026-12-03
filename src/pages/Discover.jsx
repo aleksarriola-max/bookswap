@@ -5,7 +5,7 @@ import SwipeCard from '../components/SwipeCard';
 import { BookTile } from '../components/BookCard';
 import Sheet from '../components/Sheet';
 import { useStoreVersion, reportError, notifyToast, friendlyError } from '../lib/cloud';
-import { getNearbyBooks, distanceKm, GENRES, getDecisions, decideBook, clearDecision, clearPassed, getMyWishes, getJoinedGroups } from '../store';
+import { getNearbyBooks, distanceKm, GENRES, conditionLabel, getDecisions, decideBook, clearDecision, clearPassed, getMyWishes, getJoinedGroups } from '../store';
 import { matchWish } from '../lib/community';
 import { rankBooks } from '../lib/swipe';
 import { recordListingSelected } from '../lib/trackedActions';
@@ -179,13 +179,13 @@ export default function Discover({ user }) {
       </Suspense>
     </div>}
 
-    {showFilters && <Sheet title="Filters" onClose={() => setShowFilters(false)} footer={<div className="flex gap-2"><button className="btn-ghost flex-1" onClick={() => setPrefs(current => ({ ...current, filters: { ...DEFAULT_FILTERS } }))}>Reset</button><button className="btn-primary flex-1" onClick={() => setShowFilters(false)}>Show {pool.length} book{pool.length === 1 ? '' : 's'}</button></div>}>
+    {showFilters && <Sheet title="Filters" onClose={() => setShowFilters(false)} footer={<div className="flex gap-2"><button className="btn-ghost flex-1" onClick={() => setPrefs(current => ({ ...current, filters: { ...DEFAULT_FILTERS } }))}>Reset</button><button className="btn-primary flex-1" onClick={() => setShowFilters(false)}>Show {pool.length} Book{pool.length === 1 ? '' : 's'}</button></div>}>
       <div className="space-y-6">
-        <fieldset><legend className="label">Distance · within {filters.radius} km</legend><input type="range" min="1" max="25" value={filters.radius} onChange={e => setFilters({ radius: Number(e.target.value) })} className="w-full accent-forest-700" aria-label="Maximum distance in kilometers" /></fieldset>
-        <fieldset><legend className="label">Offer</legend><div className="flex flex-wrap gap-2">{[['any', 'Any'], ['sale', 'For sale'], ['exchange', 'Swap']].map(([value, label]) => <button key={value} className="chip" aria-pressed={filters.mode === value} onClick={() => setFilters({ mode: value })}>{label}</button>)}</div></fieldset>
+        <fieldset><legend className="label">Distance · Within {filters.radius} km</legend><input type="range" min="1" max="25" value={filters.radius} onChange={e => setFilters({ radius: Number(e.target.value) })} className="w-full accent-forest-700" aria-label="Maximum distance in kilometers" /></fieldset>
+        <fieldset><legend className="label">Offer</legend><div className="flex flex-wrap gap-2">{[['any', 'Any'], ['sale', 'For Sale'], ['exchange', 'Swap']].map(([value, label]) => <button key={value} className="chip" aria-pressed={filters.mode === value} onClick={() => setFilters({ mode: value })}>{label}</button>)}</div></fieldset>
         <fieldset><legend className="label">Genre</legend><div className="flex flex-wrap gap-2"><button className="chip" aria-pressed={filters.genre === 'all'} onClick={() => setFilters({ genre: 'all' })}>All</button>{GENRES.map(genre => <button key={genre.id} className="chip" aria-pressed={filters.genre === genre.id} onClick={() => setFilters({ genre: genre.id })}>{genre.label}</button>)}</div></fieldset>
-        <fieldset><legend className="label">Condition</legend><div className="flex flex-wrap gap-2">{['any', 'Like new', 'Good', 'Worn'].map(value => <button key={value} className="chip" aria-pressed={filters.condition === value} onClick={() => setFilters({ condition: value })}>{value === 'any' ? 'Any' : value}</button>)}</div></fieldset>
-        {groups.length > 0 && <label className="block"><span className="label">Group</span><select className="input" value={filters.groupId} onChange={e => setFilters({ groupId: e.target.value })}><option value="">Everyone nearby</option>{groups.map(group => <option key={group.id} value={group.id}>{group.name}</option>)}</select></label>}
+        <fieldset><legend className="label">Condition</legend><div className="flex flex-wrap gap-2">{['any', 'Like new', 'Good', 'Worn'].map(value => <button key={value} className="chip" aria-pressed={filters.condition === value} onClick={() => setFilters({ condition: value })}>{value === 'any' ? 'Any' : conditionLabel(value)}</button>)}</div></fieldset>
+        {groups.length > 0 && <label className="block"><span className="label">Group</span><select className="input" value={filters.groupId} onChange={e => setFilters({ groupId: e.target.value })}><option value="">Everyone Nearby</option>{groups.map(group => <option key={group.id} value={group.id}>{group.name}</option>)}</select></label>}
       </div>
     </Sheet>}
   </div>;
@@ -206,15 +206,15 @@ function DeckEmpty({ nearby, pool, filtered, passedCount, radius, canUndo, onUnd
   return <div className="flex-1 grid place-items-center w-full">
     <div className="max-w-sm text-center space-y-4 py-10">
       <span className="inline-grid place-items-center w-16 h-16 rounded-full bg-paper-100 text-forest-700"><BookHeart className="w-8 h-8" /></span>
-      <h2 className="display text-2xl font-semibold text-ink-900">{caughtUp ? 'You’re all caught up' : filtered ? 'No books match these filters' : nearby ? 'Nothing new nearby' : 'No books listed nearby yet'}</h2>
+      <h2 className="display text-2xl font-semibold text-ink-900">{caughtUp ? 'You’re All Caught Up' : filtered ? 'No Books Match These Filters' : nearby ? 'Nothing New Nearby' : 'No Books Listed Nearby Yet'}</h2>
       <p className="text-ink-600">{caughtUp ? 'You’ve seen every book that matches. New listings will appear here as neighbors post them.' : filtered ? 'Try fewer filters or a wider distance.' : `Be the first to list a book within ${radius} km, or add titles to your wishlist.`}</p>
       <div className="flex flex-col gap-2">
-        {passedCount > 0 && onRevisit && <button className="btn-primary" onClick={onRevisit}><RotateCcw className="w-4 h-4" />Revisit {passedCount} passed book{passedCount === 1 ? '' : 's'}</button>}
-        {canUndo && <button className="btn-secondary" onClick={onUndo}><Undo2 className="w-4 h-4" />Undo last decision</button>}
-        {filtered && <button className="btn-secondary" onClick={onClear}>Clear filters</button>}
-        {radius < 25 && <button className="btn-secondary" onClick={onWiden}>Look further away</button>}
-        {caughtUp && onGrid && <button className="btn-ghost" onClick={onGrid}>Browse everything as a grid</button>}
-        <div className="flex gap-2 justify-center pt-1"><Link className="btn-ghost text-sm" to="/post"><Plus className="w-4 h-4" />List a book</Link><Link className="btn-ghost text-sm" to="/shelves?tab=wishlist">Add to wishlist</Link></div>
+        {passedCount > 0 && onRevisit && <button className="btn-primary" onClick={onRevisit}><RotateCcw className="w-4 h-4" />Revisit {passedCount} Passed Book{passedCount === 1 ? '' : 's'}</button>}
+        {canUndo && <button className="btn-secondary" onClick={onUndo}><Undo2 className="w-4 h-4" />Undo Last Decision</button>}
+        {filtered && <button className="btn-secondary" onClick={onClear}>Clear Filters</button>}
+        {radius < 25 && <button className="btn-secondary" onClick={onWiden}>Look Further Away</button>}
+        {caughtUp && onGrid && <button className="btn-ghost" onClick={onGrid}>Browse Everything as a Grid</button>}
+        <div className="flex gap-2 justify-center pt-1"><Link className="btn-ghost text-sm" to="/post"><Plus className="w-4 h-4" />List a Book</Link><Link className="btn-ghost text-sm" to="/shelves?tab=wishlist">Add to Wishlist</Link></div>
       </div>
     </div>
   </div>;

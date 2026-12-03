@@ -24,7 +24,7 @@ export default function Lightbox({ items, start = 0, title, author, onClose }) {
   const item = items[index];
   return <div role="dialog" aria-modal="true" aria-label={`Photos of ${title}`} className="fixed inset-0 z-[60] bg-ink-900/95 flex flex-col">
     <div className="flex items-center justify-between p-3 text-ivory">
-      <p className="text-sm">{item?.kind === 'catalog' ? 'Catalog cover' : 'Seller photo'} · {index + 1} of {total}</p>
+      <p className="text-sm">{item?.kind === 'catalog' ? 'Catalog Cover' : 'Seller Photo'} · {index + 1} of {total}</p>
       <button ref={closeRef} className="btn-icon text-ivory hover:bg-white/10" aria-label="Close photo viewer" onClick={onClose}><X className="w-6 h-6" /></button>
     </div>
     <div className="relative flex-1 min-h-0 px-2 pb-4">

@@ -15,7 +15,7 @@
     "preview": "vite preview",
     "test:revamp": "node tests/revamp.mjs",
     "test": "node tests/revamp.mjs && node tests/personal.mjs && node tests/community.mjs && node tests/book-guidance.mjs && node tests/backend.mjs && node tests/analytics.mjs",
-    "test:e2e": "node tests/e2e/two-accounts.mjs && node tests/e2e/pre-005.mjs"
+    "test:e2e": "node tests/e2e/two-accounts.mjs && node tests/e2e/pre-005.mjs && node tests/e2e/auth-flow.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.117.3",

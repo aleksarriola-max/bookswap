@@ -4,7 +4,7 @@ import { CoverFallback, CoverImage } from './BookCover';
 import Lightbox from './Lightbox';
 import { listingImages } from '../lib/images';
 
-const kindLabel = kind => (kind === 'catalog' ? 'Catalog cover' : 'Seller photo');
+const kindLabel = kind => (kind === 'catalog' ? 'Catalog Cover' : 'Seller Photo');
 
 // variant "deck": tap the left/right edge to change photo (the card itself swipes).
 // variant "detail": scroll-snap gallery with arrows and thumbnails.

@@ -4,7 +4,7 @@ import Brand from '../components/Brand';
 import NeighborhoodPicker from '../components/NeighborhoodPicker';
 import { useViewer } from '../lib/viewer';
 import { saveProfile } from '../store';
-import { friendlyError } from '../lib/cloud';
+import { friendlyError, takeConfirmedSignup } from '../lib/cloud';
 
 // First-run setup: display name + approximate neighborhood, saved to the account in Supabase
 // so it is restored on any device.
@@ -15,6 +15,7 @@ export default function ProfileSetup() {
   const next = (params.get('next') || '/').startsWith('/') ? params.get('next') || '/' : '/';
   const [name, setName] = useState(viewer.user?.name || viewer.metadataName || '');
   const [place, setPlace] = useState(() => (params.get('edit') && viewer.user?.lat != null ? { lat: viewer.user.lat, lng: viewer.user.lng, label: viewer.user.neighborhood || 'Current neighborhood' } : null));
+  const [justConfirmed] = useState(() => takeConfirmedSignup());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   if (viewer.status === 'account' && viewer.user && !params.get('edit')) return <Navigate to={next} replace />;
@@ -35,14 +36,15 @@ export default function ProfileSetup() {
       <Brand />
       <form onSubmit={finish} className="card p-6 sm:p-8 space-y-6">
         <div className="space-y-1.5">
-          <p className="eyebrow">{params.get('edit') ? 'Your profile' : 'Almost done'}</p>
-          <h1 className="display text-3xl font-semibold text-ink-900">{params.get('edit') ? 'Edit your profile' : 'Set up your profile'}</h1>
+          <p className="eyebrow">{params.get('edit') ? 'Your Profile' : 'Almost Done'}</p>
+          <h1 className="display text-3xl font-semibold text-ink-900">{params.get('edit') ? 'Edit Your Profile' : 'Set Up Your Profile'}</h1>
           <p className="text-sm text-ink-600">Your name and neighborhood follow your account to every device. Neighbors see your display name and an approximate neighborhood.</p>
         </div>
-        <label className="block"><span className="label">Display name</span><input className="input" maxLength={60} value={name} onChange={e => setName(e.target.value)} placeholder="How neighbors will see you" autoComplete="nickname" /></label>
+        {justConfirmed && <p role="status" className="alert-info">Your email is confirmed and you’re signed in.</p>}
+        <label className="block"><span className="label">Display Name</span><input className="input" maxLength={60} value={name} onChange={e => setName(e.target.value)} placeholder="How neighbors will see you" autoComplete="nickname" /></label>
         <NeighborhoodPicker value={place} onChange={setPlace} />
         {error && <p role="alert" className="alert-error">{error}</p>}
-        <button className="btn-primary w-full py-3 text-base" disabled={busy}>{busy ? 'Saving…' : 'Save and continue'}</button>
+        <button className="btn-primary w-full py-3 text-base" disabled={busy}>{busy ? 'Saving…' : 'Save and Continue'}</button>
       </form>
     </div>
   </main>;

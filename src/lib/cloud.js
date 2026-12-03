@@ -4,6 +4,45 @@ import { useSyncExternalStore } from 'react';
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 export const cloudEnabled = Boolean(url && key);
+
+// Auth email links come back with their result in the URL: a session (confirmed sign-up or
+// password recovery) or an error such as an expired link. Read it once, before the router
+// redirects anywhere, so the sign-in page can explain what happened.
+function readAuthLink() {
+  if (typeof window === 'undefined') return { error: null, type: null };
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  const query = new URLSearchParams(window.location.search);
+  const code = hash.get('error_code') || query.get('error_code');
+  const description = hash.get('error_description') || query.get('error_description');
+  if (code || description || hash.get('error')) {
+    ['error', 'error_code', 'error_description'].forEach(name => query.delete(name));
+    const rest = query.toString();
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${rest ? `?${rest}` : ''}`);
+    return { error: { code: code || hash.get('error'), description: description || '' }, type: null };
+  }
+  return { error: null, type: hash.get('access_token') ? hash.get('type') : null };
+}
+const authLink = readAuthLink();
+export const authLinkError = () => authLink.error;
+export const clearAuthLinkError = () => { authLink.error = null; };
+// True once, right after someone opens a valid sign-up confirmation link.
+export function takeConfirmedSignup() {
+  const confirmed = authLink.type === 'signup';
+  authLink.type = null;
+  return confirmed;
+}
+
+// The project's public auth settings. `confirmEmail` is false when "Confirm email" is
+// switched off in Supabase (sign-up then returns a session right away).
+let authSettings = null;
+export function getAuthSettings() {
+  if (!cloudEnabled) return Promise.resolve(null);
+  authSettings ||= fetch(`${url}/auth/v1/settings`, { headers: { apikey: key } })
+    .then(response => (response.ok ? response.json() : null))
+    .then(settings => (settings ? { confirmEmail: !settings.mailer_autoconfirm, signupsOpen: !settings.disable_signup } : null))
+    .catch(() => null);
+  return authSettings;
+}
 export const supabase = cloudEnabled ? createClient(url, key) : null;
 export const cloudCache = { books: [], requests: [], messages: [], wishlist: [], groups: [], group_members: [], blocks: [], reports: [], profiles: [], book_decisions: [], reading_entries: [] };
 // Tables added by migration 005. If the hosted project has not run it yet, the app keeps
