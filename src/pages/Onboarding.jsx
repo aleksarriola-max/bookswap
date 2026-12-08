@@ -70,10 +70,10 @@ export default function Onboarding() {
     setBusy(false);
   };
   const startTour = () => { navigate(next, { replace: true }); tour.start({ returnTo: next }); };
-  const skipTour = async () => {
-    setBusy(true);
-    try { await saveOnboarding({ tour: 'dismissed' }); navigate(next, { replace: true }); }
-    catch (failure) { setError(friendlyError(failure)); setBusy(false); }
+  // Skipping always lets the reader through, even if saving the choice fails.
+  const skipTour = () => {
+    saveOnboarding({ tour: 'dismissed' }).catch(() => {});
+    navigate(next, { replace: true });
   };
 
   const picked = GENRES.filter(genre => answers.genres.includes(genre.id)).map(genre => genre.label);
