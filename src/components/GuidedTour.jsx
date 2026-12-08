@@ -187,6 +187,8 @@ export default function GuidedTour({ returnTo, onStep, onEnd }) {
     <div className={`absolute inset-0 ${spot ? '' : 'bg-ink-900/55'}`} aria-hidden="true" />
     {spot && <div aria-hidden="true" data-tour-highlight="" className={`pointer-events-none fixed rounded-2xl ring-[3px] ring-clay-400 ${motion}`}
       style={{ ...spot, boxShadow: '0 0 0 4px rgba(255,255,255,0.9), 0 0 0 9999px rgba(30,36,49,0.55)' }} />}
+    {/* While a step is still loading, keep a way out of the tour. */}
+    {!shown && <button type="button" className="btn-secondary text-sm fixed bottom-4 right-4 shadow-lift" onClick={() => finish('dismissed')}>Skip Tour</button>}
     {ready && <div ref={card} role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-body"
       className={`fixed card p-5 overflow-y-auto shadow-lift ${motion}`}
       style={{ top, left, width, maxHeight: vh - MARGIN * 2, visibility: cardHeight ? 'visible' : 'hidden' }}>
